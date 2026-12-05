@@ -8,6 +8,7 @@ int main(int argc,char **argv){
         else if(!strcmp(argv[i],"--bench")){ benchArg=true; }
         else if(!strcmp(argv[i],"--stress")){ stressExit=true; if(i+1<argc&&atof(argv[i+1])>0) stressMins=(float)atof(argv[++i]); }
         else if(!strcmp(argv[i],"--auto")) forceAI=true;
+        else if(!strcmp(argv[i],"--level")&&i+1<argc) levelArg=argv[++i];
         else if(!strcmp(argv[i],"--menu")) menuOpen=true;
         else if(!strcmp(argv[i],"--res")&&i+1<argc){ S.resIdx=atoi(argv[++i]); if(S.resIdx<0||S.resIdx>2) S.resIdx=1; }
         else if(!strcmp(argv[i],"--zombies")&&i+1<argc){ nz=atoi(argv[++i]); if(nz>MAXZ) nz=MAXZ; }
@@ -43,7 +44,8 @@ int main(int argc,char **argv){
     uF_bloom=GetShaderLocation(shFinal,"texBloom"); uF_bloomOn=GetShaderLocation(shFinal,"bloomOn"); uF_grainOn=GetShaderLocation(shFinal,"grainOn"); uF_t=GetShaderLocation(shFinal,"t");
     makeTargets(); for(int cy=0;cy<DCY;cy++) for(int cx=0;cx<DCX;cx++){ rtDec[cy][cx]=LoadRenderTexture((int)(DCH*DS),(int)(DCH*DS)); SetTextureFilter(rtDec[cy][cx].texture,TEXTURE_FILTER_BILINEAR); BeginTextureMode(rtDec[cy][cx]); ClearBackground(BLANK); EndTextureMode(); }
     tuneInit(); T=TUNE_DEF;   // route is built on the defaults, then the file values take over
-    initWorld(); memcpy(tmap0,tmap,sizeof tmap); resetActors(); buildRoute(); T=tuneFile; resetActors();
+    if(benchArg||stressExit) levelArg=NULL;   // benchmark and stress test always use the Light Lab map
+    initWorld(); memcpy(tmap0,tmap,sizeof tmap); resetActors(); if(!levelMode) buildRoute(); T=tuneFile; resetActors();
     if(benchArg){ benchExit=true; startBench(); }
     else if(stressExit) startStress();
 
@@ -91,7 +93,7 @@ int main(int argc,char **argv){
             EndDrawing(); WaitTime(0.02); continue; }
         double ts=GetTime();
         replayMode = benchOn||stressOn;
-        tuneTick(replayMode,dt);
+        tuneTick(replayMode,dt); levelTick(dt);
         if(replayMode){ simStep(mouseWorld); acc=0; }   // timedemo: exactly one game step per drawn frame
         else { acc+=dt; int steps=0; while(acc>=STEP && steps<4){ simStep(mouseWorld); acc-=STEP; steps++; } if(steps==4) acc=0; }
         tSimCPU=GetTime()-ts;
@@ -149,7 +151,7 @@ int main(int argc,char **argv){
             DrawText("D-pad: move/change  A: select  B: close",x+pad,y+h-fs,fs-8,(Color){150,150,150,255}); }
         double prFinal=0; if(probe){ gpuSync(); prFinal=GetTime()-prT0; }
         if(stressOn) drawStressOverlay(sw,sh);
-        drawTuneToast(sw,sh);
+        drawLevelHud(sw,sh); drawTuneToast(sw,sh);
         cpuMs=(float)((GetTime()-fstart)*1000);
         double tsw=GetTime(); EndDrawing(); double tEnd=GetTime(), swapMs=(tEnd-tsw)*1000; static double prevEnd=0; float selfDt=prevEnd>0?(float)(tEnd-prevEnd):dt; prevEnd=tEnd;
 

@@ -36,6 +36,7 @@
 #include "game/tune.c"
 #include "game/map.c"
 #include "game/lights.c"
+#include "game/level.c"
 #include "game/flowfield.c"
 #include "game/entities.c"
 #include "game/settings.c"
@@ -51,4 +52,5 @@
 #include "game/bench.c"
 #include "game/stress.c"
 #include "game/menu.c"
+#include "game/levelplay.c"
 #include "game/loop.c"

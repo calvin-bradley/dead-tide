@@ -12,8 +12,8 @@ static void menuChange(int item,int dir){
     case MI_ZOMBIES: nz+= (dir?dir:1)*100; if(nz>1000) nz=dir?1000:0; if(nz<0) nz=0; break;
     case MI_VSYNC: S.vsync=!S.vsync; SDL_GL_SetSwapInterval(S.vsync?1:0); break;
     case MI_STATS: S.stats=!S.stats; break; case MI_FAST: S.fastFinal=!S.fastFinal; break; case MI_LASER: S.lasers=!S.lasers; break; case MI_HPBAR: S.hpBars=!S.hpBars; break;
-    case MI_BENCH: if(!dir) startBench(); break;
-    case MI_STRESS: if(!dir) startStress(); break;
+    case MI_BENCH: if(!dir && !levelMode) startBench(); break;
+    case MI_STRESS: if(!dir && !levelMode) startStress(); break;
     case MI_QUIT: if(!dir) quitReq=true; break; }
 }
 static const char *onoff(bool b){ return b?"ON":"OFF"; }
@@ -27,5 +27,5 @@ static void menuLabel(int i,char *buf,int n){
     case MI_LASER: snprintf(buf,n,"Laser sights: %s",onoff(S.lasers)); break; case MI_HPBAR: snprintf(buf,n,"Health bars: %s",onoff(S.hpBars)); break;
     case MI_FAST: snprintf(buf,n,"Fast final pass: %s",onoff(S.fastFinal)); break;
     case MI_VSYNC: snprintf(buf,n,"Vsync: %s",onoff(S.vsync)); break; case MI_STATS: snprintf(buf,n,"Stats overlay: %s",onoff(S.stats)); break;
-    case MI_BENCH: snprintf(buf,n,"Run benchmark (about 6 min)"); break; case MI_STRESS: snprintf(buf,n,"Run stress test (%.0f min)",stressMins); break; case MI_QUIT: snprintf(buf,n,"Quit"); break; }
+    case MI_BENCH: snprintf(buf,n,levelMode?"Benchmark: start without a level":"Run benchmark (about 6 min)"); break; case MI_STRESS: snprintf(buf,n,levelMode?"Stress test: start without a level":"Run stress test (%.0f min)",stressMins); break; case MI_QUIT: snprintf(buf,n,"Quit"); break; }
 }

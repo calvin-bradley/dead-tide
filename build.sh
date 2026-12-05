@@ -3,6 +3,7 @@
 #   ./build.sh pc        build for this PC (x86_64 Linux) -> build/deadtide-pc   (quick tests, headless screenshots)
 #   ./build.sh pi        cross-build for the Raspberry Pi 5 -> build/deadtidelab
 #   ./build.sh package   pi build + Batocera Ports zip -> build/DeadTideLab.zip
+#   ./build.sh levels    convert the Tiled maps in levels/ (pc and pi do this anyway)
 #   ./build.sh art       rebuild assets/ from art-src/ with the Python tools
 #   ./build.sh all       art, pc, pi and package
 #   ./build.sh deploy    package, then copy it to the Pi over the network (BATOCERA=host, default batocera.local)
@@ -15,7 +16,9 @@ mkdir -p build
 INC="-I$D/raylib/src -I$D/sdl-arm-inst/include/SDL2"
 SRC="src/*.c"
 
+levels() { python3 tools/level.py; }   # levels/*.tmj (Tiled) -> assets/levels/*.lvl
 pc() {
+  levels
   SDLSO=$(ls /usr/lib/x86_64-linux-gnu/libSDL2-2.0.so* 2>/dev/null | head -1)
   [ -n "$SDLSO" ] || { echo "Needs libSDL2 installed on this PC"; exit 1; }
   gcc -O2 -Wall -Wno-misleading-indentation -Wno-unused-function -Wno-parentheses -Wno-unused-but-set-variable -Wno-unused-variable \
@@ -24,6 +27,7 @@ pc() {
   echo "built build/deadtide-pc"
 }
 pi() {
+  levels
   $D/bin/zcc-arm -O2 -s -w $SRC $INC $D/ray-arm/*.o -L$D/sdl-arm-inst/lib -lSDL2-2.0 -lm -ldl -lpthread -o build/deadtidelab
   echo "built build/deadtidelab ($(readelf -V build/deadtidelab | grep -o 'GLIBC_[0-9.]*' | sort -Vu | tail -1) max)"
 }
@@ -45,7 +49,7 @@ deploy() {
 }
 
 case "$1" in
-  pc) pc;; pi) pi;; package) package;; art) art;; deploy) deploy;;
+  levels) levels;; pc) pc;; pi) pi;; package) package;; art) art;; deploy) deploy;;
   all) art; pc; package;;
   *) sed -n '2,9p' "$0";;
 esac

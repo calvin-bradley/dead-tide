@@ -1,0 +1,123 @@
+#!/usr/bin/env python3
+"""Convert Tiled maps (levels/*.tmj) into the game's level files (assets/levels/*.lvl).
+
+Run by build.sh, or by hand: python3 tools/level.py
+Tiled setup (see levels/README.md): 32x32 tiles, fixed size map (not infinite), JSON format (.tmj),
+tileset levels/dead-tide.tsx (the game's own assets/tiles.png). Object classes: player1, player2,
+light, zombies, exit.
+"""
+import json, os, sys, glob
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SRC = os.path.join(ROOT, 'levels')
+OUT = os.path.join(ROOT, 'assets', 'levels')
+MAXW, MAXH = 96, 56          # must match MW / MH in src/main.c
+PX = 2.0                     # Tiled pixels per game unit (Tiled tiles are 32px, game tiles are 16 units)
+
+# Tile id in assets/tiles.png (16 columns) -> what it means in the game.
+# Floors: (floor type, variant). Solids: tile character written to the .lvl.
+FLOORS = {0: ('c', 0), 1: ('c', 1), 2: ('c', 2), 3: ('c', 3), 4: ('t', 0), 5: ('t', 1),
+          6: ('w', 0), 7: ('w', 1), 8: ('k', 0), 9: ('k', 1)}
+SOLIDS = {10: '#', 26: '#', 11: 'A', 12: 'C', 13: 'N', 14: 'T', 15: 'B', 31: 'X'}
+FLICKER = {'none': 0, 'bulb': 1, 'neon': 2, 'fire': 3, 'screen': 4}
+DEFAULTS = {   # must match levels/dead-tide.tiled-project, because Tiled leaves out values equal to the default
+    'light': {'radius': 280.0, 'color': '#ffffd9a0', 'intensity': 1.0, 'flicker': 'none'},
+    'zombies': {'count': 10},
+}
+
+
+def props(o, kind):
+    p = dict(DEFAULTS.get(kind, {}))
+    for q in o.get('properties', []):
+        p[q['name']] = q['value']
+    return p
+
+
+def colour(s):
+    s = str(s).lstrip('#')
+    if len(s) == 8:
+        s = s[2:]                # Tiled writes #AARRGGBB
+    return tuple(int(s[i:i + 2], 16) / 255.0 for i in (0, 2, 4))
+
+
+def convert(path):
+    name = os.path.splitext(os.path.basename(path))[0]
+    m = json.load(open(path))
+    fail = lambda msg: sys.exit('%s: %s' % (os.path.basename(path), msg))
+    if m.get('infinite'):
+        fail('map is set to Infinite. In Tiled: Map > Map Properties, untick Infinite.')
+    W, H = m['width'], m['height']
+    if W > MAXW or H > MAXH:
+        fail('map is %dx%d tiles, the most the game takes for now is %dx%d' % (W, H, MAXW, MAXH))
+    if m['tilewidth'] != 32 or m['tileheight'] != 32:
+        fail('tiles must be 32x32')
+    firstgid = m['tilesets'][0]['firstgid'] if m.get('tilesets') else 1
+
+    solid = [['.'] * W for _ in range(H)]
+    floor = [[None] * W for _ in range(H)]
+    objs, seen = [], {}
+    for L in m['layers']:
+        if not L.get('visible', True):
+            continue
+        if L['type'] == 'tilelayer':
+            data = L['data']
+            if isinstance(data, str):
+                fail('layer "%s" is compressed. In Tiled: Map > Map Properties, set Tile Layer Format to CSV.' % L['name'])
+            for i, g in enumerate(data):
+                g &= 0x0FFFFFFF        # strip flip flags
+                if not g:
+                    continue
+                t, x, y = g - firstgid, i % W, i // W
+                if t in FLOORS:
+                    floor[y][x] = FLOORS[t]
+                elif t in SOLIDS:
+                    solid[y][x] = SOLIDS[t]
+        elif L['type'] == 'objectgroup':
+            for o in L['objects']:
+                kind = (o.get('type') or o.get('class') or o.get('name') or '').strip().lower()
+                x, y = o['x'] / PX, o['y'] / PX
+                w, h = o.get('width', 0) / PX, o.get('height', 0) / PX
+                cx, cy = x + w / 2, y + h / 2
+                p = props(o, kind)
+                seen[kind] = seen.get(kind, 0) + 1
+                if kind in ('player1', 'player2'):
+                    objs.append('player %s %.1f %.1f' % (kind[-1], cx, cy))
+                elif kind == 'light':
+                    r, g, b = colour(p['color'])
+                    fl = FLICKER.get(str(p['flicker']).lower(), 0)
+                    objs.append('light %.1f %.1f %.1f %.3f %.3f %.3f %.3f %d' % (cx, cy, float(p['radius']) / PX, r, g, b, float(p['intensity']), fl))
+                elif kind == 'zombies':
+                    if w < 1 or h < 1:
+                        fail('zombies object at %.0f,%.0f needs to be a rectangle' % (o['x'], o['y']))
+                    objs.append('zombies %.1f %.1f %.1f %.1f %d' % (x, y, w, h, int(p['count'])))
+                elif kind == 'exit':
+                    if w < 1 or h < 1:
+                        fail('exit object needs to be a rectangle')
+                    objs.append('exit %.1f %.1f %.1f %.1f' % (x, y, w, h))
+                else:
+                    print('  %s: ignoring object "%s" (class "%s")' % (name, o.get('name', ''), kind))
+    if not seen.get('player1'):
+        fail('no player1 object. Add a point object with class player1 where the players start.')
+
+    lines = ['DTLEVEL 1', 'name %s' % (m.get('class') or name), 'size %d %d' % (W, H)]
+    for y in range(H):
+        row = []
+        for x in range(W):
+            s, f = solid[y][x], floor[y][x]
+            if s == '.' and f is None:
+                s = '#'                # nothing painted: outside the level, treat as solid
+            ft, fv = f if f else ('k', 0)
+            row.append(s + ft + str(fv))
+        lines.append(' '.join(row))
+    lines += objs
+    os.makedirs(OUT, exist_ok=True)
+    out = os.path.join(OUT, name + '.lvl')
+    open(out, 'w').write('\n'.join(lines) + '\n')
+    nz = sum(int(l.split()[5]) for l in objs if l.startswith('zombies'))
+    print('level %-12s %dx%d tiles, %d lights, %d zombies, exit: %s' % (name, W, H, seen.get('light', 0), nz, 'yes' if seen.get('exit') else 'NO'))
+
+
+if __name__ == '__main__':
+    files = sys.argv[1:] or sorted(glob.glob(os.path.join(SRC, '*.tmj')))
+    for f in files:
+        convert(f)

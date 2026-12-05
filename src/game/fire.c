@@ -113,7 +113,10 @@ static void resetActors(void){
     stampWait=0;
     int best=0; for(int i=1;i<nrooms;i++) if(rooms[i].w*rooms[i].h>rooms[best].w*rooms[best].h) best=i;
     Room *R=&rooms[best];
-    for(int i=0;i<2;i++){ memset(&pl[i],0,sizeof(Player)); int bx=R->x+R->w/2+i*2-1, by=R->y+R->h/2; bool found=false;
+    if(levelMode) nz=lvZombies;
+    lvExitT=0;
+    for(int i=0;i<2;i++){ memset(&pl[i],0,sizeof(Player)); int bx=R->x+R->w/2+i*2-1, by=R->y+R->h/2; bool found=levelMode;
+        if(levelMode) pl[i].p=lvStart[i];
         for(int rr=0;rr<12&&!found;rr++) for(int j=-rr;j<=rr&&!found;j++) for(int k=-rr;k<=rr&&!found;k++) if(tileAt(bx+k,by+j)==T_FLOOR && !(i==1&&bx+k==(int)(pl[0].p.x/TS)&&by+j==(int)(pl[0].p.y/TS))){ pl[i].p=tc(bx+k,by+j); found=true; }
         if(!found) pl[i].p=randomFloorFar(0);
         pl[i].torch=true; pl[i].pad=-1; pl[i].ai=true; pl[i].aimT=0; pl[i].target=-1; }
@@ -166,6 +169,8 @@ static void updatePlayer(int idx,float scale,Vector2 mouseWorld){
         if(idx==0 || pl[0].ai==false || true){
             if(idx==0){
                 if(replayMode && routeN>0){ if(P->target!=routeIdx){ P->target=routeIdx; aiTargets[0]=route[routeIdx]; Vector2 s=aiTargets[0]; bfs(distA,&s,1); } P->retarget=1000; }
+                if(levelMode && (P->target<0||P->retarget<=0)){ P->target=0; aiTargets[0]= lvHasExit? v2(lvExit.x+lvExit.width/2,lvExit.y+lvExit.height/2) : randomFloorFar(0);
+                    Vector2 s=aiTargets[0]; bfs(distA,&s,1); P->retarget=60*30; }
                 if(P->target<0||P->retarget<=0){ int r=rnd()%nrooms; P->target=r; aiTargets[0]=tc(rooms[r].x+rooms[r].w/2,rooms[r].y+rooms[r].h/2);
                     Vector2 s=aiTargets[0]; bfs(distA,&s,1); P->retarget=60*14; }
                 P->retarget--; Vector2 d; Vector2 dv={aiTargets[0].x-P->p.x,aiTargets[0].y-P->p.y};
@@ -200,7 +205,7 @@ static void updateZombies(void){
     for(int i=0;i<nz;i++){ Zombie *z=&zs[i]; if(z->dead) continue; int x=(int)(z->p.x/TS), y=(int)(z->p.y/TS); if(x<0||y<0||x>=MW||y>=MH) continue; znext[i]=zhead[y*MW+x]; zhead[y*MW+x]=i; }
     nzActive=0;
     for(int i=0;i<nz;i++){ Zombie *z=&zs[i];
-        if(z->dead){ if(--z->dead==0) spawnZombie(z); continue; }
+        if(z->dead){ if(levelMode){ if(z->dead>1) z->dead--; } else if(--z->dead==0) spawnZombie(z); continue; }   // levels: no respawns
         nzActive++; if(z->hit>0) z->hit--;
         if(z->burn>0){ z->burn-=STEP; if(frameNo%2==(i&1)) addFx(FX_FLAME,v2(z->p.x+frange(-5,5),z->p.y+frange(-5,5)),v2(frange(-0.3f,0.3f),frange(-0.3f,0.3f)),frange(0.25f,0.5f),frange(5,9));
             if(frameNo%9==i%9) addFx(FX_SMOKE,z->p,v2(frange(-0.2f,0.2f),frange(-0.2f,0.2f)),frange(1.2f,2.2f),frange(6,10));

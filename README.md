@@ -8,6 +8,7 @@ Current state: **Light Lab v0.6**, the tech demo that set the render budget (960
 
 ## Layout
 - `src/main.c`  pulls in every section, in order
+- `levels/`     level maps drawn in Tiled (see levels/README.md); `--level NAME` to play one
 - `src/game/`   one file per section: map, lights, fire, render, bench, stress, menu, loop...
   `tune.c` holds the live-tunable numbers
 - `assets/`     built game art (sprite + normal atlases, tiles, effects). Generated, but committed so a build doesn't need Python.

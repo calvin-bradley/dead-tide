@@ -25,7 +25,8 @@ static Vector2 randomFloorFar(float minD){
 }
 static void spawnZombie(Zombie *z){
     memset(z,0,sizeof *z);   // clears burn/attack state too, or a burning zombie would carry into the next stage
-    z->p=randomFloorFar(320); z->ang=frange(-PI,PI); z->runner = rnd()%(unsigned)(T.runner_one_in<1?1:T.runner_one_in)==0;
+    if(!(levelMode && levelZombieSpot((int)(z-zs),&z->p))) z->p=randomFloorFar(320);
+    z->ang=frange(-PI,PI); z->runner = rnd()%(unsigned)(T.runner_one_in<1?1:T.runner_one_in)==0;
     z->speed = z->runner? frange(T.runner_speed_min,T.runner_speed_max) : frange(T.zombie_speed_min,T.zombie_speed_max);
     z->hp = z->runner?(int)T.runner_hp:(int)T.zombie_hp; z->var=rnd()%4; z->hit=0; z->dead=0; z->anim=frange(0,4); z->wander=frange(-PI,PI); z->aware=0;
 }
