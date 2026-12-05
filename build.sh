@@ -1,0 +1,43 @@
+#!/bin/bash
+# DEAD TIDE build script.
+#   ./build.sh pc        build for this PC (x86_64 Linux) -> build/deadtide-pc   (quick tests, headless screenshots)
+#   ./build.sh pi        cross-build for the Raspberry Pi 5 -> build/deadtidelab
+#   ./build.sh package   pi build + Batocera Ports zip -> build/DeadTideLab.zip
+#   ./build.sh art       rebuild assets/ from art-src/ with the Python tools
+#   ./build.sh all       art, pc, pi and package
+# Run ./setup_deps.sh once first.
+set -e
+cd "$(dirname "$0")"
+D=deps
+[ -d $D/ray-x64 ] || { echo "Run ./setup_deps.sh first"; exit 1; }
+mkdir -p build
+INC="-I$D/raylib/src -I$D/sdl-arm-inst/include/SDL2"
+SRC="src/*.c"
+
+pc() {
+  SDLSO=$(ls /usr/lib/x86_64-linux-gnu/libSDL2-2.0.so* 2>/dev/null | head -1)
+  [ -n "$SDLSO" ] || { echo "Needs libSDL2 installed on this PC"; exit 1; }
+  gcc -O2 -Wall -Wno-misleading-indentation -Wno-unused-function -Wno-parentheses -Wno-unused-but-set-variable -Wno-unused-variable \
+    $SRC $INC $D/ray-x64/*.o "$SDLSO" -lm -ldl -lpthread -o build/deadtide-pc
+  rm -rf build/assets && cp -r assets build/assets
+  echo "built build/deadtide-pc"
+}
+pi() {
+  $D/bin/zcc-arm -O2 -s -w $SRC $INC $D/ray-arm/*.o -L$D/sdl-arm-inst/lib -lSDL2-2.0 -lm -ldl -lpthread -o build/deadtidelab
+  echo "built build/deadtidelab ($(readelf -V build/deadtidelab | grep -o 'GLIBC_[0-9.]*' | sort -Vu | tail -1) max)"
+}
+package() {
+  pi
+  P=build/pkg; rm -rf $P; mkdir -p $P/DeadTideLab
+  cp build/deadtidelab $P/DeadTideLab/ && cp -r assets $P/DeadTideLab/assets && cp packaging/README.txt $P/DeadTideLab/
+  cp packaging/*.sh packaging/*.keys $P/ && chmod +x $P/*.sh $P/DeadTideLab/deadtidelab
+  (cd $P && rm -f ../DeadTideLab.zip && zip -qr ../DeadTideLab.zip .)
+  echo "packaged build/DeadTideLab.zip"
+}
+art() { (cd tools && python3 build_assets.py); }
+
+case "$1" in
+  pc) pc;; pi) pi;; package) package;; art) art;;
+  all) art; pc; package;;
+  *) sed -n '2,8p' "$0";;
+esac

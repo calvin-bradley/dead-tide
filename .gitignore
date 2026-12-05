@@ -1,0 +1,9 @@
+deps/
+build/
+*.o
+*.zip
+__pycache__/
+zombie_preview.png
+log.txt
+bench.txt
+stress.txt

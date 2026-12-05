@@ -1,0 +1,4 @@
+Survivor character art and body parts: "Animated Top Down Survivor Player" by Riley Gombart
+https://opengameart.org/content/animated-top-down-survivor-player  Licence: CC-BY 3.0
+Zombies are built from those body parts (recoloured and re-posed), so the same credit applies.
+All other art is generated in code.

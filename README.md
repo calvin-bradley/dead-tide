@@ -1,0 +1,30 @@
+# DEAD TIDE
+
+Top-down zombie game for the Raspberry Pi 5 (Batocera, via Ports), written in C with raylib 5.5 on SDL2 / OpenGL ES 2.
+Story-driven co-op, painted art, dynamic 2D lighting with real shadows, fire, line of sight.
+
+Current state: **Light Lab v0.6**, the tech demo that set the render budget (960x540 scene, 320x180 lighting,
+92 fps average / 70 fps 1% low on a Pi 5, no throttling over a 20 minute worst-case soak). The game itself is next.
+
+## Layout
+- `src/`        game source (being split into modules)
+- `assets/`     built game art (sprite + normal atlases, tiles, effects). Generated, but committed so a build doesn't need Python.
+- `art-src/`    source art: Riley Gombart's Top Down Survivor (CC-BY 3.0, see assets/CREDITS.txt)
+- `tools/`      Python art pipeline (`build_assets.py`, `zombie.py`): needs numpy, scipy, pillow
+- `packaging/`  Batocera Ports launchers, .keys files and the player README
+
+## Building (Linux x86_64)
+```
+./setup_deps.sh        # once: zig, raylib 5.5, SDL2 2.30.9 into ./deps
+./build.sh pc          # PC build for quick tests: build/deadtide-pc
+./build.sh package     # Pi 5 build + Ports zip: build/DeadTideLab.zip
+./build.sh art         # rebuild assets/ from art-src/
+```
+PC test runs: `build/deadtide-pc --windowed 1280 720` (add `--test 300 shot.png` for a headless screenshot under xvfb-run).
+
+## Installing on the Pi
+Unzip `build/DeadTideLab.zip` into `/userdata/roms/ports/` (over the network: `\\BATOCERA\share\roms\ports`), then
+Start > Game Settings > Update Gamelists. Output goes to `DeadTideLab/log.txt`.
+
+## Credits
+Survivor art and body parts: "Animated Top Down Survivor Player" by Riley Gombart, CC-BY 3.0.
