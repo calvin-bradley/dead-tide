@@ -7,7 +7,9 @@ Current state: **Light Lab v0.6**, the tech demo that set the render budget (960
 92 fps average / 70 fps 1% low on a Pi 5, no throttling over a 20 minute worst-case soak). The game itself is next.
 
 ## Layout
-- `src/`        game source (being split into modules)
+- `src/main.c`  pulls in every section, in order
+- `src/game/`   one file per section: map, lights, fire, render, bench, stress, menu, loop...
+  `tune.c` holds the live-tunable numbers
 - `assets/`     built game art (sprite + normal atlases, tiles, effects). Generated, but committed so a build doesn't need Python.
 - `art-src/`    source art: Riley Gombart's Top Down Survivor (CC-BY 3.0, see assets/CREDITS.txt)
 - `tools/`      Python art pipeline (`build_assets.py`, `zombie.py`): needs numpy, scipy, pillow
@@ -21,6 +23,12 @@ Current state: **Light Lab v0.6**, the tech demo that set the render budget (960
 ./build.sh art         # rebuild assets/ from art-src/
 ```
 PC test runs: `build/deadtide-pc --windowed 1280 720` (add `--test 300 shot.png` for a headless screenshot under xvfb-run).
+
+## Live tuning
+On first run the game writes `tune.txt` next to the program (on the Pi that's
+`\\BATOCERA\share\roms\ports\DeadTideLab\tune.txt`). Edit and save it while the game is
+running and the changes apply within half a second. Delete it to get the defaults back.
+The benchmark and stress test always use the defaults.
 
 ## Installing on the Pi
 Unzip `build/DeadTideLab.zip` into `/userdata/roms/ports/` (over the network: `\\BATOCERA\share\roms\ports`), then
