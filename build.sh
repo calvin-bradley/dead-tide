@@ -40,7 +40,7 @@ deploy() {
   package
   H=${BATOCERA:-batocera.local}
   echo "copying to root@$H:/userdata/roms/ports/ (default Batocera password: linux)"
-  scp -r build/pkg/. root@$H:/userdata/roms/ports/
+  scp -r build/pkg/* root@$H:/userdata/roms/ports/
   echo "done: on the Pi, Start > Game Settings > Update Gamelists the first time"
 }
 
