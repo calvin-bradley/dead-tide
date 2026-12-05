@@ -5,6 +5,7 @@
 #   ./build.sh package   pi build + Batocera Ports zip -> build/DeadTideLab.zip
 #   ./build.sh art       rebuild assets/ from art-src/ with the Python tools
 #   ./build.sh all       art, pc, pi and package
+#   ./build.sh deploy    package, then copy it to the Pi over the network (BATOCERA=host, default batocera.local)
 # Run ./setup_deps.sh once first.
 set -e
 cd "$(dirname "$0")"
@@ -35,9 +36,16 @@ package() {
   echo "packaged build/DeadTideLab.zip"
 }
 art() { (cd tools && python3 build_assets.py); }
+deploy() {
+  package
+  H=${BATOCERA:-batocera.local}
+  echo "copying to root@$H:/userdata/roms/ports/ (default Batocera password: linux)"
+  scp -r build/pkg/. root@$H:/userdata/roms/ports/
+  echo "done: on the Pi, Start > Game Settings > Update Gamelists the first time"
+}
 
 case "$1" in
-  pc) pc;; pi) pi;; package) package;; art) art;;
+  pc) pc;; pi) pi;; package) package;; art) art;; deploy) deploy;;
   all) art; pc; package;;
-  *) sed -n '2,8p' "$0";;
+  *) sed -n '2,9p' "$0";;
 esac
