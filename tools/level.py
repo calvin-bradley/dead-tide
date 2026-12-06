@@ -48,7 +48,7 @@ DEFAULTS = {   # must match levels/dead-tide.tiled-project, because Tiled leaves
     'garage': {'kind': 'roller', 'locked': False, 'key': ''},
     'pickup': {'item': 'crowbar'},
 }
-DOOR_KIND = {'swing': 0, 'use': 1}
+DOOR_KIND = {'swing': 0, 'use': 1, 'slide': 5, 'sliding': 5, 'auto': 6, 'automatic': 6}
 GARAGE_KIND = {'roller': 3, 'upandover': 4, 'up-and-over': 4}
 
 

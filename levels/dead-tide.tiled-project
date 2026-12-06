@@ -113,7 +113,9 @@
             "valuesAsFlags": false,
             "values": [
                 "swing",
-                "use"
+                "use",
+                "slide",
+                "auto"
             ]
         },
         {

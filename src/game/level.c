@@ -52,6 +52,7 @@ static bool loadLevel(const char *name){
         else if(sscanf(line,"exit %f %f %f %f",&a,&b,&c,&k)==4){ lvExit=(Rectangle){a,b,c,k}; lvHasExit=true; }
     }
     fclose(f);
+    memcpy(ovl0,ovl,sizeof ovl); memcpy(ovlT0,ovlT,sizeof ovlT);
     if(row!=H){ printf("Level: expected %d rows, got %d\n",H,row); return false; }
     if(!lvHasStart[1]){ lvStart[1]=v2(lvStart[0].x+24,lvStart[0].y); }
     if(lvZombies>MAXZ) lvZombies=MAXZ;

@@ -65,8 +65,8 @@ Place with the point tool (I) or rectangle tool (R), then set **Class** in the P
 | `light` | point | radius (Tiled pixels), color, intensity, flicker: none / bulb / neon / fire / screen |
 | `zombies` | rectangle | count: how many start in this area |
 | `exit` | rectangle | reaching it ends the level |
-| `door` | rectangle over the doorway | kind: `swing` (opens when walked into, knocks zombies back, swings shut later) or `use` (A / E to open and shut, zombies bash it down); locked: tick it; key: name of the key that opens it (blank = only a crowbar will do) |
-| `window` | rectangle over the gap | glass: light and sight pass, people don't. Bullets or zombies smash it (noisy), then anyone can climb through by pushing against it |
+| `door` | rectangle over the doorway | kind: `swing` (a real leaf: walk into it and it swings away from you, barging it staggers zombies, it drifts shut and pushes whoever's in the way), `use` (A / E opens it away from you and shuts it; zombies bash it down), `slide` (A / E slides it into the wall) or `auto` (glass shop doors that part when anyone comes near, zombies too; shoot them out). locked + key: needs that key, or a crowbar held a few seconds |
+| `window` | rectangle over the gap | white frame and sill, glass: light and sight pass, people don't. A / E smashes it (so do bullets, zombies, explosions), then A / E vaults through. Zombies climb in on their own |
 | `garage` | rectangle over the doorway | kind: `roller` or `upandover`; A / E opens it slowly and noisily; locked + key work like doors |
 | `pickup` | point | item: `crowbar`, or a key name (e.g. `red` opens anything with key `red`) |
 

@@ -291,6 +291,7 @@
  <tile id="462" type="(object art) up-and-over door"/>
  <tile id="463" type="(object art) crowbar"/>
  <tile id="464" type="(object art) key"/>
+ <tile id="465" type="(object art) window frame"/>
  <tile id="504" type="mark: centre line dash"/>
  <tile id="505" type="mark: lane line dash"/>
  <tile id="506" type="mark: solid line, middle"/>

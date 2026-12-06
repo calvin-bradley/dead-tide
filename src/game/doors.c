@@ -1,25 +1,30 @@
 // DEAD TIDE: doors (doors, windows, garage doors and pickups placed as objects in Tiled)
 //
-//   swing door   opens when anyone walks into it (away from them); a player opening it knocks zombies back;
-//                swings shut a few seconds after the doorway is clear
-//   use door     A / E to open and shut; can be locked (needs its key, or a crowbar held for a few seconds);
-//                zombies bash a closed one until it breaks
-//   window       glass: lets light and sight through, stops movement; bullets or zombies smash it (noise);
-//                once smashed, players and zombies climb through by pushing against it for a moment
-//   garage       roller shutter or up-and-over: A / E to open (slow, noisy); locked ones need the key or a crowbar
-// A closed door's tiles are T_DOOR / T_GLASS / T_GARAGE; an open one's are T_FLOOR. Changing between the two
-// rebuilds the wall outlines and nearby lights (rebuildAround).
+//   swing door   a real leaf on a hinge: walk into it and it swings away from you; it shoves zombies when you barge
+//                it; it drifts shut when the doorway is clear and pushes whoever is in the way (unless they're
+//                pinned against a wall, then it stops)
+//   use door     same leaf, but only A / E moves it; can be locked (its key, or a crowbar held a few seconds);
+//                zombies bash a shut one until it breaks
+//   slide door   A / E slides it into the wall
+//   auto door    glass shop doors that part in the middle when anyone comes near (zombies too); see-through;
+//                bullets smash them, then it's an open gap
+//   window       glass over a low sill: light and sight pass, people don't. A / E smashes it (or bullets, zombies,
+//                explosions), then A / E vaults through; zombies climb in on their own
+//   garage       roller shutter or up-and-over: A / E opens it slowly and noisily; locked like use doors
+// While shut, a door's tiles are T_DOOR (or T_GLASS for windows, T_GARAGE) so they block light from the room lamps;
+// once it moves they're T_FLOOR and the leaf itself does the blocking.
 
-enum { DK_SWING, DK_USE, DK_GLASS, DK_ROLLER, DK_UPOVER };
+enum { DK_SWING, DK_USE, DK_GLASS, DK_ROLLER, DK_UPOVER, DK_SLIDE, DK_AUTO };
 #define MAXDOOR 128
 #define MAXPICK 32
+#define LEAF_HALF 1.6f
 typedef struct {
     int kind, x, y, len, axis;      // first tile, length in tiles, axis 1 across / 2 up-down
     bool locked0, locked, blocking, broken;
     char key[16];
-    float open, target;             // 0 shut .. 1 open
-    float side;                     // which way a swing door swung (+1 / -1 across the door line)
-    int clearT, hp, noiseT;
+    float ang, angVel, angTarget;   // swing/use doors: leaf angle, + swings toward the +across side
+    float slide, open, target;      // slide/auto doors: 0 shut .. 1 open; garages use open/target
+    int clearT, hp, noiseT, stableT;
 } Door;
 typedef struct { Vector2 p; char item[24]; bool taken; } Pickup;
 static Door doors[MAXDOOR]; static int ndoors;
@@ -27,19 +32,44 @@ static Pickup picks[MAXPICK]; static int npicks;
 static bool teamCrowbar; static char teamKeys[8][16]; static int nTeamKeys;
 static char doorMsg[96]; static float doorMsgT;
 static char prompt[2][64]; static float promptProg[2];
+static unsigned char leafGrid[MH][MW];          // door number + 1 whose leaf can reach this tile
+#define CELL_SHARDS (CELL_MARK+28)
 
 static void makeNoise(Vector2 p,float r){
     for(int i=0;i<nz;i++){ Zombie *z=&zs[i]; if(z->dead) continue; float dx=z->p.x-p.x, dy=z->p.y-p.y; if(dx*dx+dy*dy<r*r) z->aware=1; }
 }
 static void say(const char *m){ snprintf(doorMsg,sizeof doorMsg,"%s",m); doorMsgT=2.5f; }
 
-static Vector2 doorCentre(const Door *D){ float L=D->len*TS*0.5f;
-    return D->axis==1? v2(D->x*TS+L, D->y*TS+TS*0.5f) : v2(D->x*TS+TS*0.5f, D->y*TS+L); }
-// where p sits relative to the door: along (0..len*TS inside the span) and across (signed distance from the door line)
+// ---- geometry
+static Vector2 dU(const Door *D){ return D->axis==1? v2(1,0):v2(0,1); }   // along the door line
+static Vector2 dN(const Door *D){ return D->axis==1? v2(0,1):v2(1,0); }   // across it
+static Vector2 doorHinge(const Door *D){ return D->axis==1? v2(D->x*TS, D->y*TS+TS*0.5f) : v2(D->x*TS+TS*0.5f, D->y*TS); }
+static Vector2 doorCentre(const Door *D){ Vector2 h=doorHinge(D), u=dU(D); float L=D->len*TS*0.5f; return v2(h.x+u.x*L,h.y+u.y*L); }
 static void doorLocal(const Door *D,Vector2 p,float *along,float *across){
-    if(D->axis==1){ *along=p.x-D->x*TS; *across=p.y-(D->y*TS+TS*0.5f); }
-    else { *along=p.y-D->y*TS; *across=p.x-(D->x*TS+TS*0.5f); } }
+    Vector2 h=doorHinge(D), u=dU(D), n=dN(D); Vector2 d={p.x-h.x,p.y-h.y}; *along=d.x*u.x+d.y*u.y; *across=d.x*n.x+d.y*n.y; }
 static bool inDoorway(const Door *D,Vector2 p,float reach){ float a,c; doorLocal(D,p,&a,&c); return a>-2&&a<D->len*TS+2&&fabsf(c)<reach; }
+static bool hasLeaf(const Door *D){ return D->kind==DK_SWING||D->kind==DK_USE||D->kind==DK_SLIDE||(D->kind==DK_AUTO&&!D->broken); }
+// The leaf (or leaves) as segments. Returns how many (0-2).
+static int doorLeaves(const Door *D,Vector2 *a,Vector2 *b){
+    Vector2 h=doorHinge(D), u=dU(D), n=dN(D); float L=D->len*TS;
+    if(D->kind==DK_SWING||D->kind==DK_USE){ float c=cosf(D->ang), s=sinf(D->ang);
+        a[0]=h; b[0]=v2(h.x+L*(u.x*c+n.x*s), h.y+L*(u.y*c+n.y*s)); return 1; }
+    if(D->kind==DK_SLIDE){ float s0=D->slide*L; if(s0>L-1) return 0; a[0]=v2(h.x+u.x*s0,h.y+u.y*s0); b[0]=v2(h.x+u.x*L,h.y+u.y*L); return 1; }
+    if(D->kind==DK_AUTO&&!D->broken){ float hw=L*0.5f*(1-D->slide); if(hw<1) return 0;
+        a[0]=h; b[0]=v2(h.x+u.x*hw,h.y+u.y*hw); a[1]=v2(h.x+u.x*(L-hw),h.y+u.y*(L-hw)); b[1]=v2(h.x+u.x*L,h.y+u.y*L); return 2; }
+    return 0;
+}
+static float segDist(Vector2 p,Vector2 a,Vector2 b,Vector2 *closest){
+    Vector2 ab={b.x-a.x,b.y-a.y}; float l2=ab.x*ab.x+ab.y*ab.y; float t= l2>0? ((p.x-a.x)*ab.x+(p.y-a.y)*ab.y)/l2 : 0; t=clampf(t,0,1);
+    Vector2 c={a.x+ab.x*t,a.y+ab.y*t}; if(closest) *closest=c; return sqrtf((p.x-c.x)*(p.x-c.x)+(p.y-c.y)*(p.y-c.y)); }
+// Rigid leaves block like walls (soft swing doors are pushed instead, in doorTick).
+static bool leafAt(float x,float y){
+    int tx=(int)floorf(x/TS), ty=(int)floorf(y/TS); if(tx<0||ty<0||tx>=MW||ty>=MH||!leafGrid[ty][tx]) return false;
+    Door *D=&doors[leafGrid[ty][tx]-1]; if(D->kind==DK_SWING) return false;
+    Vector2 a[2],b[2]; int n=doorLeaves(D,a,b);
+    for(int k=0;k<n;k++) if(segDist(v2(x,y),a[k],b[k],NULL)<LEAF_HALF) return true;
+    return false;
+}
 
 static void setBlocking(Door *D,bool b){
     if(D->blocking==b) return; D->blocking=b;
@@ -55,137 +85,215 @@ static void addDoor(int kind,int x,int y,int len,int axis,bool locked,const char
     D->kind=kind; D->x=x; D->y=y; D->len=len; D->axis=axis; D->locked0=locked; snprintf(D->key,sizeof D->key,"%s",key);
     for(int k=0;k<len;k++){ int tx=x+(axis==1?k:0), ty=y+(axis==2?k:0); if(tx<0||ty<0||tx>=MW||ty>=MH) continue;
         doorIdx[ty][tx]=(unsigned char)(ndoors+1); doorAxis[ty][tx]=(unsigned char)axis;
+        doorSoft[ty][tx]= kind==DK_SWING; doorClear[ty][tx]= kind==DK_AUTO;
         tmap[ty][tx]= kind==DK_GLASS?T_GLASS: (kind==DK_ROLLER||kind==DK_UPOVER)?T_GARAGE: T_DOOR; }
+    if(kind==DK_SWING||kind==DK_USE||kind==DK_SLIDE||kind==DK_AUTO){   // tiles the leaf can sweep
+        for(int j=-len-1;j<=len+1;j++) for(int i=-len-1;i<=len+1;i++){ int tx=x+i, ty=y+j; if(tx>=0&&ty>=0&&tx<MW&&ty<MH&&!leafGrid[ty][tx]) leafGrid[ty][tx]=(unsigned char)(ndoors+1); } }
     ndoors++;
 }
 static void addPickup(Vector2 p,const char *item){ if(npicks>=MAXPICK) return; Pickup *P=&picks[npicks++]; P->p=p; snprintf(P->item,sizeof P->item,"%.23s",item); P->taken=false; }
+static void doorsClear(void){ ndoors=npicks=0; memset(doorIdx,0,sizeof doorIdx); memset(doorAxis,0,sizeof doorAxis); memset(doorSoft,0,sizeof doorSoft); memset(doorClear,0,sizeof doorClear); memset(leafGrid,0,sizeof leafGrid); }
 
-// Back to how the level started (the tiles themselves are restored from tmap0 by resetActors).
+// Back to how the level started (the tiles are restored from tmap0 by resetActors).
 static void doorsReset(void){
-    for(int i=0;i<ndoors;i++){ Door *D=&doors[i]; D->locked=D->locked0; D->blocking=true; D->broken=false; D->open=D->target=0; D->side=1; D->clearT=0; D->noiseT=0;
-        D->hp= D->kind==DK_GLASS?240: D->kind==DK_USE?900: 0; }
+    for(int i=0;i<ndoors;i++){ Door *D=&doors[i]; D->locked=D->locked0; D->blocking=true; D->broken=false;
+        D->ang=D->angVel=D->angTarget=0; D->slide=D->open=D->target=0; D->clearT=D->noiseT=D->stableT=0;
+        D->hp= D->kind==DK_GLASS?240: D->kind==DK_USE?900: D->kind==DK_AUTO?400: 0; }
     for(int i=0;i<npicks;i++) picks[i].taken=false;
     teamCrowbar=false; nTeamKeys=0; doorMsgT=0;
+    if(levelMode){ memcpy(ovl,ovl0,sizeof ovl); memcpy(ovlT,ovlT0,sizeof ovlT); }
 }
 
+static void scatterGlass(Door *D){   // broken glass on the floor, both sides
+    for(int k=0;k<D->len;k++) for(int s=-1;s<=1;s+=2) for(int d=0;d<=2;d++){
+        int tx=D->x+(D->axis==1?k:0)+(D->axis==2?s*d:0), ty=D->y+(D->axis==2?k:0)+(D->axis==1?s*d:0);
+        if(tx<0||ty<0||tx>=MW||ty>=MH||tileAt(tx,ty)==T_WALL) continue; if(d==2&&rnd()%2) continue;
+        int slot= ovl[1][ty][tx]? (ovl[0][ty][tx]?-1:0) : 1; if(slot<0) continue;
+        ovl[slot][ty][tx]=CELL_SHARDS; ovlT[slot][ty][tx]=(unsigned char)(rnd()%8); }
+}
 static void breakGlass(Door *D,Vector2 at){
-    if(D->kind!=DK_GLASS||D->broken) return; D->broken=true;
-    if(getenv("DOORDBG")) printf("window %d smashed at frame %d\n",(int)(D-doors),frameNo);
-    for(int k=0;k<D->len;k++){ Vector2 c=doorCentre(D); Vector2 p= D->axis==1? v2(D->x*TS+k*TS+8,c.y) : v2(c.x,D->y*TS+k*TS+8);
-        for(int s=0;s<6;s++) addStamp(ST_HOLE,v2(p.x+frange(-8,8),p.y+frange(-8,8)),frange(0,360),0.6f,0,(Color){190,220,235,200}); }
+    if(D->broken) return;
+    if(D->kind!=DK_GLASS&&D->kind!=DK_AUTO) return;
+    D->broken=true; scatterGlass(D);
+    if(getenv("DOORDBG")) printf("glass %d smashed at frame %d\n",(int)(D-doors),frameNo);
+    if(D->kind==DK_AUTO){ D->blocking=false; setBlocking(D,false); D->blocking=false; }
     makeNoise(at,340);
 }
 static void breakGlassAt(int tx,int ty,Vector2 at){ if(tx<0||ty<0||tx>=MW||ty>=MH||!doorIdx[ty][tx]) return; breakGlass(&doors[doorIdx[ty][tx]-1],at); }
-
-// Opening/closing finished? Then the doorway changes between blocking and open.
-static bool occupied(const Door *D){
-    for(int i=0;i<2;i++) if(inDoorway(D,pl[i].p,9)) return true;
-    for(int i=0;i<nz;i++) if(!zs[i].dead&&inDoorway(D,zs[i].p,9)) return true;
-    return false; }
-static void doorSettle(Door *D){
-    if(D->kind==DK_GLASS) return;
-    bool b = D->kind==DK_SWING||D->kind==DK_USE ? D->open<0.35f : D->open<0.85f;
-    if(b && !D->blocking && occupied(D)){ D->target=1; return; }   // never shut on someone standing in the doorway
-    setBlocking(D,b);
-}
-static void doorsClear(void){ ndoors=npicks=0; memset(doorIdx,0,sizeof doorIdx); memset(doorAxis,0,sizeof doorAxis); }
-// An explosion: windows smash, use doors are blown off, swing doors fly open.
 static void doorsBlast(Vector2 p,float r){
     for(int n=0;n<ndoors;n++){ Door *D=&doors[n]; Vector2 c=doorCentre(D); float dx=c.x-p.x, dy=c.y-p.y; if(dx*dx+dy*dy>r*r) continue;
-        if(D->kind==DK_GLASS) breakGlass(D,c);
-        else if(D->kind==DK_USE){ D->broken=true; D->locked=false; D->target=1; }
-        else if(D->kind==DK_SWING){ D->target=1; D->clearT=0; } }
+        if(D->kind==DK_GLASS||D->kind==DK_AUTO) breakGlass(D,c);
+        else if(D->kind==DK_USE){ D->broken=true; D->locked=false; D->angTarget= (dx*dN(D).x+dy*dN(D).y)>0?1.5f:-1.5f; }
+        else if(D->kind==DK_SWING){ D->angVel+= (dx*dN(D).x+dy*dN(D).y)>0?0.35f:-0.35f; } }
+}
+
+// ---- moving things out of the way of a leaf. Returns false if they can't go (pinned against a wall).
+static bool shove(Vector2 *p,float r,Vector2 a,Vector2 b,bool *hit){
+    Vector2 c; float d=segDist(*p,a,b,&c); if(d>=r+LEAF_HALF) return true;
+    *hit=true; Vector2 dir= d>0.01f? v2((p->x-c.x)/d,(p->y-c.y)/d) : v2(0,0); float m=r+LEAF_HALF-d+0.1f;
+    Vector2 np={p->x+dir.x*m,p->y+dir.y*m};
+    if(!boxFree(np.x,np.y,r*0.8f)) return false;
+    *p=np; return true;
 }
 
 static void tryUse(Door *D,Player *P,int pi){
-    if(D->kind==DK_SWING||D->kind==DK_GLASS) return;
+    const char *btn= P->pad>=0?"A":"E";
+    if(D->kind==DK_GLASS){
+        snprintf(prompt[pi],sizeof prompt[pi],"%s: %s",btn,D->broken?"vault through":"smash the window");
+        if(P->useNow){ if(!D->broken) breakGlass(D,P->p);
+            else { float a,c; doorLocal(D,P->p,&a,&c); Vector2 n=dN(D); float to= c<0? 12: -12;
+                P->vaultFrom=P->p; P->vaultTo=v2(P->p.x+n.x*(to-c),P->p.y+n.y*(to-c)); P->vaultT=22; makeNoise(P->p,120); } }
+        return; }
+    if(D->kind==DK_SWING||D->kind==DK_AUTO) return;
     bool garage = D->kind==DK_ROLLER||D->kind==DK_UPOVER;
     if(D->locked){
-        if(D->key[0]&&teamHasKey(D->key)){ if(P->useNow){ D->locked=false; D->target=1; say("Unlocked"); if(garage) makeNoise(doorCentre(D),300); } return; }
+        if(D->key[0]&&teamHasKey(D->key)){ snprintf(prompt[pi],sizeof prompt[pi],"%s: unlock (%s key)",btn,D->key);
+            if(P->useNow){ D->locked=false; say("Unlocked"); } return; }
         if(teamCrowbar){
-            snprintf(prompt[pi],sizeof prompt[pi],"Hold %s: force it with the crowbar",P->pad>=0?"A":"E");
+            snprintf(prompt[pi],sizeof prompt[pi],"Hold %s: force it with the crowbar",btn);
             if(P->useHeld){ P->useT+=STEP; promptProg[pi]=P->useT/(garage?4.0f:3.0f);
                 if(++D->noiseT%30==0) makeNoise(doorCentre(D),260);
-                if(promptProg[pi]>=1){ D->locked=false; D->target=1; P->useT=0; makeNoise(doorCentre(D),360); say("Forced open"); } }
+                if(promptProg[pi]>=1){ D->locked=false; P->useT=0; makeNoise(doorCentre(D),360); say("Forced open"); } }
             else P->useT=0;
             return; }
         if(D->key[0]) snprintf(prompt[pi],sizeof prompt[pi],"Locked: needs the %s key",D->key); else snprintf(prompt[pi],sizeof prompt[pi],"Locked");
         return; }
-    snprintf(prompt[pi],sizeof prompt[pi],"%s: %s",P->pad>=0?"A":"E",D->target>0.5f?"close":"open");
-    if(P->useNow){ D->target= D->target>0.5f?0:1; if(garage) makeNoise(doorCentre(D),300); }
+    bool isOpen = D->kind==DK_USE? fabsf(D->angTarget)>0.5f : D->target>0.5f;
+    snprintf(prompt[pi],sizeof prompt[pi],"%s: %s",btn,isOpen?"close":"open");
+    if(!P->useNow) return;
+    if(D->kind==DK_USE){ float a,c; doorLocal(D,P->p,&a,&c); D->angTarget= isOpen? 0 : (c<0? 1.5f : -1.5f); }   // opens away from you
+    else { D->target= isOpen?0:1; if(garage) makeNoise(doorCentre(D),300); }
 }
 
 static void doorTick(void){
     if(!ndoors&&!npicks) return;
     for(int i=0;i<2;i++){ prompt[i][0]=0; promptProg[i]=0; }
-    // pickups
     for(int k=0;k<npicks;k++){ Pickup *K=&picks[k]; if(K->taken) continue;
         for(int i=0;i<2;i++){ Vector2 d={pl[i].p.x-K->p.x,pl[i].p.y-K->p.y}; if(d.x*d.x+d.y*d.y>14*14) continue;
-            K->taken=true; char m[64]; if(getenv("DOORDBG")) printf("picked up %s at frame %d\n",K->item,frameNo);
+            K->taken=true; char m[64];
             if(!strcmp(K->item,"crowbar")){ teamCrowbar=true; say("Picked up a crowbar"); }
             else { if(nTeamKeys<8) snprintf(teamKeys[nTeamKeys++],16,"%s",K->item); snprintf(m,sizeof m,"Picked up the %s key",K->item); say(m); }
             break; } }
-    for(int n=0;n<ndoors;n++){ Door *D=&doors[n];
-        float sp = D->kind==DK_ROLLER||D->kind==DK_UPOVER ? 1.0f/180 : 0.06f;
-        // who is up against it?
-        int pushP=-1; bool zPush=false; float zSide=0;
-        for(int i=0;i<2;i++) if(inDoorway(D,pl[i].p,13)){ pushP=i; break; }
-        for(int i=0;i<nz;i++){ Zombie *z=&zs[i]; if(z->dead||!z->aware) continue; if(inDoorway(D,z->p,12)){ zPush=true; float a,c; doorLocal(D,z->p,&a,&c); zSide=c; break; } }
-        switch(D->kind){
-        case DK_SWING: {
-            bool someone = pushP>=0||zPush;
-            if(someone){
-                float a,c; if(pushP>=0) doorLocal(D,pl[pushP].p,&a,&c); else c=zSide;
-                if(D->open<0.05f) D->side= c<0? 1: -1;          // swing away from whoever pushed it
-                D->target=1; D->clearT=0;
-                if(pushP>=0 && D->open<0.05f){                 // shoved open by a player: knock back anything behind it
-                    for(int i=0;i<nz;i++){ Zombie *z=&zs[i]; if(z->dead) continue; float za,zc; doorLocal(D,z->p,&za,&zc);
-                        if(za>-4&&za<D->len*TS+4&&zc*D->side>0&&zc*D->side<D->len*TS){ z->hit=40; if(D->axis==1) z->p.y+=D->side*8; else z->p.x+=D->side*8; } }
-                    makeNoise(doorCentre(D),160); }
+    for(int n=0;n<ndoors;n++){ Door *D=&doors[n]; float L=D->len*TS;
+        Vector2 hc=doorCentre(D); float reach=L+20;
+        bool zPush=false; float zSide=0; int nearP=-1;
+        for(int i=0;i<2;i++) if(inDoorway(D,pl[i].p,26)) nearP=i;
+        // ---- leaves: swing doors are pushed around by whoever walks into them, everyone gets shoved out of a moving leaf
+        if(D->kind==DK_SWING||D->kind==DK_USE){
+            float before=D->ang;
+            if(D->kind==DK_SWING){
+                for(int e=-2;e<nz;e++){ Vector2 *p; Vector2 v; float r; bool isP=e<0;
+                    if(isP){ Player *P=&pl[e+2]; p=&P->p; v=v2(P->p.x-P->pp.x,P->p.y-P->pp.y); r=6; }
+                    else { Zombie *z=&zs[e]; if(z->dead) continue; p=&z->p; v=v2(z->p.x-z->pp.x,z->p.y-z->pp.y); r=5.5f; }
+                    if(fabsf(p->x-hc.x)>reach||fabsf(p->y-hc.y)>reach) continue;
+                    Vector2 a[2],b[2]; doorLeaves(D,a,b); Vector2 c; float d=segDist(*p,a[0],b[0],&c);
+                    if(d>r+LEAF_HALF+1.5f) continue;
+                    // which side of the leaf, and are they moving into it?
+                    Vector2 ld={b[0].x-a[0].x,b[0].y-a[0].y}; float side=ld.x*(p->y-a[0].y)-ld.y*(p->x-a[0].x);
+                    float lever=sqrtf((c.x-a[0].x)*(c.x-a[0].x)+(c.y-a[0].y)*(c.y-a[0].y))/L;
+                    Vector2 toLeaf={c.x-p->x,c.y-p->y}; float into=v.x*toLeaf.x+v.y*toLeaf.y;
+                    if(into>0.05f){ float push=(isP?0.05f:0.02f)*(0.4f+lever);
+                        // positive angle turns the leaf toward +across; push it away from the side they're on
+                        float sgn = D->axis==1? (side>0?-1:1) : (side>0?1:-1);
+                        D->angVel+= sgn*push; D->clearT=0;
+                        if(isP && fabsf(D->angVel)>0.06f) makeNoise(hc,150); }
+                    if(!isP) { zPush=true; zSide=side; } else D->clearT=0;
+                }
+                if(++D->clearT>150) D->angVel+= -D->ang*0.004f;          // drifts shut once nobody's touching it
+                D->angVel*=0.88f;
+            } else {   // use door: moves only toward its target
+                float d=D->angTarget-D->ang; D->angVel= clampf(d*0.15f,-0.07f,0.07f);
             }
-            if(D->open>0.9f){ if(someone) D->clearT=0; else if(++D->clearT>180) D->target=0; }
-            break; }
-        case DK_USE:
-            if(D->blocking && zPush && !D->broken){ if(--D->hp<=0){ D->broken=true; D->locked=false; D->target=1; D->side=zSide<0?1:-1; makeNoise(doorCentre(D),300); } else if(D->hp%60==0) makeNoise(doorCentre(D),200); }
-            break;
-        case DK_GLASS:
-            if(!D->broken){ if(zPush && --D->hp<=0) breakGlass(D,doorCentre(D)); break; }
-            // smashed: climb through by pushing against it
-            for(int i=0;i<2;i++){ Player *P=&pl[i]; if(inDoorway(D,P->p,12)&&P->moving){ if(++P->climbT>40){ float a,c; doorLocal(D,P->p,&a,&c);
-                        if(D->axis==1) P->p.y+= (c<0?1:-1)*(fabsf(c)+12); else P->p.x+= (c<0?1:-1)*(fabsf(c)+12); P->climbT=0; }
-                    else promptProg[i]=P->climbT/40.0f, snprintf(prompt[i],sizeof prompt[i],"Climbing through"); } }
-            for(int i=0;i<nz;i++){ Zombie *z=&zs[i]; if(z->dead||!z->aware) continue; if(inDoorway(D,z->p,12)){ if(++z->climbT>90){ float a,c; doorLocal(D,z->p,&a,&c);
-                        if(D->axis==1) z->p.y+= (c<0?1:-1)*(fabsf(c)+12); else z->p.x+= (c<0?1:-1)*(fabsf(c)+12); z->climbT=0;
-                        if(getenv("DOORDBG")) printf("zombie %d climbed through window %d at frame %d\n",i,(int)(D-doors),frameNo); } } }
-            break;
+            D->ang+=D->angVel; if(D->ang>1.55f){ D->ang=1.55f; D->angVel=0; } if(D->ang<-1.55f){ D->ang=-1.55f; D->angVel=0; }
+            // shove anyone the leaf moves into (swing doors: anyone overlapping it at all); if someone's pinned, the leaf stops
+            if(D->kind==DK_SWING||fabsf(D->ang-before)>0.0001f){
+                Vector2 a[2],b[2]; doorLeaves(D,a,b); bool stuck=false;
+                for(int e=-2;e<nz&&!stuck;e++){ Vector2 *p; float r; bool hit=false;
+                    if(e<0){ p=&pl[e+2].p; r=6; } else { if(zs[e].dead) continue; p=&zs[e].p; r=5.5f; }
+                    if(fabsf(p->x-hc.x)>reach||fabsf(p->y-hc.y)>reach) continue;
+                    if(!shove(p,r,a[0],b[0],&hit)) stuck=true;
+                    else if(hit&&e>=0&&fabsf(D->angVel)>0.05f) zs[e].hit=30; }        // a barged door staggers zombies
+                if(stuck){ D->ang=before; D->angVel=0; if(D->kind==DK_USE) D->angTarget=before; } }
+            // zombies bash shut use doors
+            if(D->kind==DK_USE && fabsf(D->ang)<0.05f){
+                for(int i=0;i<nz;i++){ Zombie *z=&zs[i]; if(z->dead||!z->aware) continue; if(inDoorway(D,z->p,12)){ zPush=true; zSide=0; break; } }
+                if(zPush && !D->broken){ if(--D->hp<=0){ D->broken=true; D->locked=false; float a,c; doorLocal(D,zs[0].p,&a,&c); D->angTarget=1.5f; makeNoise(hc,300); }
+                    else if(D->hp%60==0) makeNoise(hc,200); } }
+            // shut (and still) blocks the room lamps' light; moving or open, the leaf does the blocking
+            bool shut=fabsf(D->ang)<0.06f&&fabsf(D->angVel)<0.01f;
+            if(shut==D->blocking) D->stableT=0; else if(++D->stableT>12){ setBlocking(D,shut); D->stableT=0; }
         }
-        // use / A for players near enough (the CPU player just opens unlocked doors it walks into)
-        for(int i=0;i<2;i++){ Player *P=&pl[i]; if(!inDoorway(D,P->p,26)) continue;
-            if(P->ai){ if(D->kind==DK_USE&&!D->locked&&D->target<0.5f&&inDoorway(D,P->p,13)) D->target=1; continue; }
+        else if(D->kind==DK_SLIDE||D->kind==DK_AUTO){
+            if(D->kind==DK_AUTO&&!D->broken){ bool near=false;
+                for(int i=0;i<2;i++) if(inDoorway(D,pl[i].p,30)) near=true;
+                for(int i=0;i<nz&&!near;i++) if(!zs[i].dead&&zs[i].aware&&inDoorway(D,zs[i].p,26)) near=true;
+                if(D->locked) near=false;
+                if(near){ D->target=1; D->clearT=0; } else if(++D->clearT>50) D->target=0;
+                for(int i=0;i<nz;i++){ Zombie *z=&zs[i]; if(z->dead||!z->aware) continue; if(D->locked&&inDoorway(D,z->p,12)&&--D->hp<=0) breakGlass(D,hc); } }
+            float before=D->slide;
+            if(D->slide<D->target) D->slide=fminf(D->target,D->slide+0.04f); else if(D->slide>D->target) D->slide=fmaxf(D->target,D->slide-0.03f);
+            if(D->slide<before){ // closing: stop and reopen if anyone's in the way
+                Vector2 a[2],b[2]; int nl=doorLeaves(D,a,b); bool blocked=false;
+                for(int e=-2;e<nz&&!blocked;e++){ Vector2 p; float r; if(e<0){ p=pl[e+2].p; r=6; } else { if(zs[e].dead) continue; p=zs[e].p; r=5.5f; }
+                    if(fabsf(p.x-hc.x)>reach||fabsf(p.y-hc.y)>reach) continue;
+                    for(int k=0;k<nl;k++) if(segDist(p,a[k],b[k],NULL)<r+LEAF_HALF) blocked=true; }
+                if(blocked){ D->slide=before; D->target=1; } }
+            if(!D->broken) { bool shut=D->slide<0.02f; if(shut!=D->blocking) setBlocking(D,shut); }
+        }
+        else if(D->kind==DK_GLASS){
+            if(!D->broken){ for(int i=0;i<nz;i++){ Zombie *z=&zs[i]; if(z->dead||!z->aware) continue; if(inDoorway(D,z->p,12)){ if(--D->hp<=0) breakGlass(D,hc); break; } } }
+            else for(int i=0;i<nz;i++){ Zombie *z=&zs[i]; if(z->dead||!z->aware) continue;
+                if(inDoorway(D,z->p,12)){ if(++z->climbT>90){ float a,c; doorLocal(D,z->p,&a,&c); Vector2 nn=dN(D); float to=(c<0?12:-12)-c;
+                        z->p.x+=nn.x*to; z->p.y+=nn.y*to; z->climbT=0;
+                        if(getenv("DOORDBG")) printf("zombie %d climbed through window %d at frame %d\n",i,n,frameNo); } } }
+        }
+        else { // garages
+            if(D->open<D->target) D->open=fminf(D->target,D->open+1.0f/180); else if(D->open>D->target) D->open=fmaxf(D->target,D->open-1.0f/240);
+            bool shut=D->open<0.85f; if(shut&&!D->blocking){ bool occ=false; for(int i=0;i<2;i++) if(inDoorway(D,pl[i].p,9)) occ=true; for(int i=0;i<nz;i++) if(!zs[i].dead&&inDoorway(D,zs[i].p,9)) occ=true; if(occ){ D->target=1; shut=false; } }
+            if(shut!=D->blocking) setBlocking(D,shut);
+        }
+        // use / A: the nearest door to each player (the CPU player just opens unlocked doors it walks into)
+        for(int i=0;i<2;i++){ Player *P=&pl[i]; if(i!=nearP&&!inDoorway(D,P->p,26)) continue;
+            if(P->ai){ if(!D->locked&&inDoorway(D,P->p,14)){ if(D->kind==DK_USE&&fabsf(D->angTarget)<0.5f){ float a,c; doorLocal(D,P->p,&a,&c); D->angTarget=c<0?1.5f:-1.5f; }
+                    if(D->kind==DK_SLIDE) D->target=1; } continue; }
+            if(prompt[i][0]) continue;   // already talking about a nearer door this frame
             tryUse(D,P,i); }
-        if(D->open<D->target) D->open=fminf(D->target,D->open+sp); else if(D->open>D->target) D->open=fmaxf(D->target,D->open-sp*0.6f);
-        doorSettle(D);
+        (void)zSide;
     }
+    for(int i=0;i<2;i++) pl[i].pp=pl[i].p;
+    for(int i=0;i<nz;i++) zs[i].pp=zs[i].p;
     if(doorMsgT>0) doorMsgT-=STEP;
 }
 
 // ---- drawing (inside the lit props pass)
 static void drawCellRect(int cell,Rectangle dst,Vector2 origin,float rot,Color tint){
     float sx=(cell%28)*36+2, sy=(cell/28)*36+2; DrawTexturePro(texTiles,(Rectangle){sx,sy,32,32},dst,origin,rot,tint); }
+static void drawSegCell(int cell,Vector2 a,Vector2 b,float th){
+    float dx=b.x-a.x, dy=b.y-a.y, l=sqrtf(dx*dx+dy*dy); if(l<0.5f) return;
+    drawCellRect(cell,(Rectangle){a.x,a.y,l,th},v2(0,th*0.5f),atan2f(dy,dx)*RAD2DEG,WHITE); }
 static void drawDoors(void){
-    for(int n=0;n<ndoors;n++){ Door *D=&doors[n]; float L=D->len*TS; float base= D->axis==1?0:90;
-        Vector2 h= D->axis==1? v2(D->x*TS, D->y*TS+TS*0.5f) : v2(D->x*TS+TS*0.5f, D->y*TS);   // hinge end
+    for(int n=0;n<ndoors;n++){ Door *D=&doors[n]; float L=D->len*TS; Vector2 h=doorHinge(D), u=dU(D);
+        Vector2 e={h.x+u.x*L,h.y+u.y*L};
+        Vector2 a[2],b[2]; int nl;
         switch(D->kind){
-        case DK_SWING: case DK_USE:
-            { float s= D->axis==1? D->side: -D->side;   // screen rotation that swings the leaf to that side
-            if(D->broken&&D->kind==DK_USE){ drawCellRect(CELL_DOOR,(Rectangle){h.x,h.y,L*0.45f,3.5f},v2(0,1.75f),base+s*80,WHITE); break; }
-            drawCellRect(CELL_DOOR,(Rectangle){h.x,h.y,L,3.5f},v2(0,1.75f),base+s*D->open*90,WHITE); break; }
+        case DK_SWING: case DK_USE: case DK_SLIDE:
+            nl=doorLeaves(D,a,b); for(int k=0;k<nl;k++) drawSegCell(CELL_DOOR,a[k],b[k],3.5f);
+            if(D->kind==DK_USE&&D->locked) drawCellRect(CELL_KEY,(Rectangle){(h.x+e.x)*0.5f,(h.y+e.y)*0.5f,5,5},v2(2.5f,2.5f),0,WHITE);
+            break;
+        case DK_AUTO:
+            drawSegCell(CELL_FRAME,h,v2(h.x+u.x*2,h.y+u.y*2),6); drawSegCell(CELL_FRAME,v2(e.x-u.x*2,e.y-u.y*2),e,6);   // frame posts
+            nl=doorLeaves(D,a,b); for(int k=0;k<nl;k++){ drawSegCell(CELL_FRAME,a[k],b[k],3.6f); drawSegCell(CELL_GLASS,a[k],b[k],2.4f); }
+            break;
         case DK_GLASS:
-            drawCellRect(D->broken?CELL_GLASSB:CELL_GLASS,(Rectangle){h.x,h.y,L,3},v2(0,1.5f),base,WHITE); break;
+            drawSegCell(CELL_WALL,h,e,6);                                    // the wall under the window
+            drawSegCell(CELL_FRAME,h,e,4.2f);                                // white sill and frame
+            drawSegCell(D->broken?CELL_GLASSB:CELL_GLASS,v2(h.x+u.x*2,h.y+u.y*2),v2(e.x-u.x*2,e.y-u.y*2),2.6f);
+            drawSegCell(CELL_FRAME,h,v2(h.x+u.x*2,h.y+u.y*2),6.5f); drawSegCell(CELL_FRAME,v2(e.x-u.x*2,e.y-u.y*2),e,6.5f);   // frame posts
+            for(int k=1;k<D->len;k++){ Vector2 m={h.x+u.x*k*TS,h.y+u.y*k*TS}; drawSegCell(CELL_FRAME,v2(m.x-u.x,m.y-u.y),v2(m.x+u.x,m.y+u.y),5); }   // mullions
+            break;
         case DK_ROLLER: case DK_UPOVER: {
             if(D->open>=0.99f) break; float th=5*(1-D->open)+1;
-            unsigned char a=(unsigned char)(255*(1-D->open*0.6f));
-            drawCellRect(D->kind==DK_ROLLER?CELL_ROLLER:CELL_UPOVER,(Rectangle){h.x,h.y,L,th},v2(0,th*0.5f),base,(Color){255,255,255,a}); break; }
+            drawSegCell(D->kind==DK_ROLLER?CELL_ROLLER:CELL_UPOVER,h,e,th); break; }
         }
     }
     for(int k=0;k<npicks;k++){ Pickup *K=&picks[k]; if(K->taken) continue;

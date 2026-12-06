@@ -276,9 +276,12 @@ def door_leaf():      # drawn stretched along the door: planks run along it
     t[:2] *= 0.6; t[-2:] *= 0.6
     return rgba(t)
 def glass(broken):
-    t = np.zeros((TP, TP, 4), np.float32); t[..., :3] = np.array([0.62, 0.78, 0.86]); t[..., 3] = 0.55
-    t[:, :, :3] *= (0.9 + 0.2 * pnoise(3))[..., None]
-    t[:3, :, :3] = 0.35; t[:3, :, 3] = 1; t[-3:, :, :3] = 0.35; t[-3:, :, 3] = 1      # frame edges
+    t = np.zeros((TP, TP, 4), np.float32); t[..., :3] = np.array([0.72, 0.88, 0.98]); t[..., 3] = 0.8
+    t[:, :, :3] *= (0.92 + 0.16 * pnoise(3))[..., None]
+    for k in (4, 14, 23):                                                           # shine streaks
+        for x in range(TP):
+            y = (x + k) % TP
+            t[y, x, :3] = 1.0; t[y, x, 3] = 0.95
     if broken:
         for x in range(TP):
             h = int(abs(np.sin(x * 1.7) * 6) + R.integers(0, 4))
@@ -310,6 +313,7 @@ SOLIDS = [  # cell 448 onwards: (name, painter or (column, row) in art-src/props
     ('(object art) smashed glass', lambda v: glass(True)), ('(object art) roller shutter', lambda v: shutter()),
     ('(object art) up-and-over door', lambda v: upover()), ('(object art) crowbar', lambda v: crowbar()),
     ('(object art) key', lambda v: key_icon()),
+    ('(object art) window frame', lambda v: rgba(base((228, 228, 222), 0.03, 0.05, 6))),
 ]
 
 
@@ -415,7 +419,7 @@ MARKINGS = [
     ('tyre marks', tyre_marks),
     ('litter', lambda: bits([(220, 220, 210), (200, 60, 50), (60, 90, 170), (230, 200, 60)], 9, 4)),
     ('leaves', lambda: bits([(120, 90, 30), (150, 110, 40), (90, 70, 30)], 22, 2.5)),
-    ('broken glass', lambda: bits([(200, 230, 240), (170, 210, 225)], 26, 1.6)),
+    ('broken glass', lambda: bits([(225, 245, 255), (190, 225, 240), (255, 255, 255)], 34, 2.6)),
     ('blood pool', lambda: blob((90, 6, 6), 210, 7, 6, 0.8)),
     ('blood smear', smear),
     ('rubble', lambda: bits([(120, 70, 50), (100, 96, 90), (140, 130, 120)], 18, 4)),

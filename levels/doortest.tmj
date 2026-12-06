@@ -11,7 +11,7 @@
  "tilewidth": 32,
  "tileheight": 32,
  "nextlayerid": 4,
- "nextobjectid": 16,
+ "nextobjectid": 18,
  "tilesets": [
   {
    "firstgid": 1,
@@ -1263,7 +1263,7 @@
       {
        "name": "kind",
        "type": "string",
-       "value": "use"
+       "value": "auto"
       }
      ]
     },
@@ -1484,6 +1484,52 @@
        "name": "color",
        "type": "color",
        "value": "#ffffe0c0"
+      }
+     ]
+    },
+    {
+     "id": 16,
+     "name": "",
+     "type": "door",
+     "x": 704,
+     "y": 384,
+     "width": 32,
+     "height": 32,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "slide"
+      }
+     ]
+    },
+    {
+     "id": 17,
+     "name": "",
+     "type": "door",
+     "x": 320,
+     "y": 416,
+     "width": 32,
+     "height": 64,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "use"
+      },
+      {
+       "name": "locked",
+       "type": "bool",
+       "value": true
+      },
+      {
+       "name": "key",
+       "type": "string",
+       "value": "red"
       }
      ]
     }

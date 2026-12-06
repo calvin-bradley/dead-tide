@@ -18,6 +18,7 @@ enum { F_CARPET=0, F_TILE, F_WOOD, F_CONCRETE };   // Light Lab floors; levels u
 #define CELL_UPOVER 462
 #define CELL_CROWBAR 463
 #define CELL_KEY 464
+#define CELL_FRAME 465     /* white window / shop door frame */
 #define CELL_MARK 504   /* markings and clutter, drawn over the floor */
 // Up to two marking tiles per cell: atlas cell (0 = none) and turn (bits 0-1: quarter turns clockwise, bit 2: mirrored)
 static unsigned short ovl[2][MH][MW]; static unsigned char ovlT[2][MH][MW];
@@ -34,6 +35,9 @@ static bool occl(int t){ return t==T_WALL||t==T_CAB||t==T_CRATE||t==T_COUNTER; }
 static unsigned char twMask[MH][MW];   // arms: 1 up, 2 right, 4 down, 8 left
 static unsigned char doorAxis[MH][MW]; // 1: door runs left-right (in a wall going across), 2: runs up-down
 static unsigned char doorIdx[MH][MW];  // door number + 1, 0 = none (stays set while the door is open: it's the frame)
+static bool doorSoft[MH][MW], doorClear[MH][MW];   // swing door (pushed, not a wall) / see-through (glass shop doors)
+static unsigned short ovl0[2][MH][MW]; static unsigned char ovlT0[2][MH][MW];   // markings as the level started
+static bool leafAt(float x,float y);   // a rigid door leaf here? (src/game/doors.c)
 static bool isStrip(int t){ return t==T_TWALL||t==T_DOOR||t==T_GLASS||t==T_GARAGE; }
 static bool joinsWall(int x,int y){ int t=tileAt(x,y); return t==T_WALL||t==T_TWALL||(x>=0&&y>=0&&x<MW&&y<MH&&doorIdx[y][x]); }
 static void buildThinMask(void){
@@ -51,10 +55,13 @@ static bool blockShape(int tx,int ty,int i,int j){
     return false;
 }
 // Same, for blocking sight and light (glass lets light through).
-static bool blockSolid(int tx,int ty,int i,int j){ return tileAt(tx,ty)!=T_GLASS && blockShape(tx,ty,i,j); }
+static bool blockSolid(int tx,int ty,int i,int j){ int t=tileAt(tx,ty);
+    if(t==T_GLASS||(t==T_DOOR&&doorClear[ty][tx])) return false; return blockShape(tx,ty,i,j); }
 static int subIdx(float f){ return f<TW0?0: f<TW1?1: 2; }
 static bool solidPx(float x,float y){ int tx=(int)floorf(x/TS), ty=(int)floorf(y/TS), t=tileAt(tx,ty);
-    if(isStrip(t)) return blockShape(tx,ty,subIdx(x-tx*TS),subIdx(y-ty*TS)); return t!=T_FLOOR; }
+    if(t==T_FLOOR) return leafAt(x,y);
+    if(t==T_DOOR&&doorSoft[ty][tx]) return false;                 // swing doors get pushed, not walked into
+    if(isStrip(t)) return blockShape(tx,ty,subIdx(x-tx*TS),subIdx(y-ty*TS)); return true; }
 static bool occlPx(float x,float y){ int tx=(int)floorf(x/TS), ty=(int)floorf(y/TS), t=tileAt(tx,ty);
     if(isStrip(t)) return blockSolid(tx,ty,subIdx(x-tx*TS),subIdx(y-ty*TS)); return occl(t); }
 // Can something walk through this tile for pathfinding? Zombies push through doors and climb windows;
