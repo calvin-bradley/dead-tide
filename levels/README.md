@@ -74,7 +74,11 @@ Doors, windows and garages can go straight on top of wall tiles: the game cuts t
 along the wall (two tiles wide across a 2-wide doorway). A crowbar forces any locked door or garage, but it
 takes a few seconds of holding A / E and the noise brings zombies.
 
-Test maps: `--level walltest` (every thin wall shape), `--level doortest` (one of everything).
+Test maps: `--level walltest` (every thin wall shape), `--level doortest` (one of everything),
+`--level houses` (a full street: four buildings each side, every door type, windows into rooms, zombies in some).
+
+See a whole map at once: `python3 tools/level_preview.py houses` writes `build/houses_preview.png`
+(floors, walls, doors, windows, zombie areas, lights and pickups marked).
 
 Zombies in a level stay dead (no respawning). The benchmark and stress test always use the
 Light Lab map, not a level.

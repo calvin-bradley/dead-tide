@@ -181,7 +181,8 @@ static void renderWorld(void){
         if(P->reload>0){ A=A_body[i][P->weapon][3]; f=(int)((1-P->reload/(float)RELOAD(P->weapon))*A->frames); }
         else if(P->shootT>0){ A=A_body[i][P->weapon][2]; f=(6-P->shootT)/2; }
         else { A=A_body[i][P->weapon][P->moving?1:0]; f=(int)P->animT; }
-        drawAnim(A,f,P->p,P->aim,1.0f,rotTint(P->aim,0)); }
+        float hop= P->vaultT>0? 1.0f+0.22f*sinf(PI*(1-P->vaultT/22.0f)) : 1.0f;   // stand-in until there's a vault animation
+        drawAnim(A,f,P->p,P->aim,hop,rotTint(P->aim,0)); }
     EndShaderMode();
     // emissives
     BeginBlendMode(BLEND_ADDITIVE);

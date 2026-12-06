@@ -139,10 +139,14 @@ static bool shove(Vector2 *p,float r,Vector2 a,Vector2 b,bool *hit){
 static void tryUse(Door *D,Player *P,int pi){
     const char *btn= P->pad>=0?"A":"E";
     if(D->kind==DK_GLASS){
+        if(P->vaultT>0) return;
         snprintf(prompt[pi],sizeof prompt[pi],"%s: %s",btn,D->broken?"vault through":"smash the window");
-        if(P->useNow){ if(!D->broken) breakGlass(D,P->p);
-            else { float a,c; doorLocal(D,P->p,&a,&c); Vector2 n=dN(D); float to= c<0? 12: -12;
-                P->vaultFrom=P->p; P->vaultTo=v2(P->p.x+n.x*(to-c),P->p.y+n.y*(to-c)); P->vaultT=22; makeNoise(P->p,120); } }
+        if(P->useNow){ P->useNow=false; if(!D->broken) breakGlass(D,P->p);
+            else { float a,c; doorLocal(D,P->p,&a,&c); Vector2 n=dN(D); float dir= c<0? 1: -1;
+                if(getenv("DOORDBG")) printf("vault try from across %.1f along %.1f at frame %d\n",c,a,frameNo);
+                // land on the far side, a little further out if something's in the way
+                for(float to=12;to<=24;to+=2){ Vector2 q={P->p.x+n.x*(dir*to-c),P->p.y+n.y*(dir*to-c)};
+                    if(boxFree(q.x,q.y,6)){ P->vaultFrom=P->p; P->vaultTo=q; P->vaultT=22; makeNoise(P->p,120); break; } } } }
         return; }
     if(D->kind==DK_SWING||D->kind==DK_AUTO) return;
     bool garage = D->kind==DK_ROLLER||D->kind==DK_UPOVER;
@@ -254,13 +258,14 @@ static void doorTick(void){
         }
         // use / A: the nearest door to each player (the CPU player just opens unlocked doors it walks into)
         for(int i=0;i<2;i++){ Player *P=&pl[i]; if(i!=nearP&&!inDoorway(D,P->p,26)) continue;
+            if(P->ai&&getenv("AUTOUSE")&&i==0){ if(frameNo%40==0) P->useNow=true; if(!prompt[i][0]) tryUse(D,P,i); continue; }   // test hook
             if(P->ai){ if(!D->locked&&inDoorway(D,P->p,14)){ if(D->kind==DK_USE&&fabsf(D->angTarget)<0.5f){ float a,c; doorLocal(D,P->p,&a,&c); D->angTarget=c<0?1.5f:-1.5f; }
                     if(D->kind==DK_SLIDE) D->target=1; } continue; }
             if(prompt[i][0]) continue;   // already talking about a nearer door this frame
             tryUse(D,P,i); }
         (void)zSide;
     }
-    for(int i=0;i<2;i++) pl[i].pp=pl[i].p;
+    for(int i=0;i<2;i++){ pl[i].pp=pl[i].p; pl[i].useNow=false; }
     for(int i=0;i<nz;i++) zs[i].pp=zs[i].p;
     if(doorMsgT>0) doorMsgT-=STEP;
 }

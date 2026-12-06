@@ -16,6 +16,9 @@ Current state: **Light Lab v0.6**, the tech demo that set the render budget (960
 - `tools/`      Python art pipeline (`build_assets.py`, `zombie.py`): needs numpy, scipy, pillow
 - `packaging/`  Batocera Ports launchers, .keys files and the player README
 
+## Playtesting on the PC
+`./build/deadtide-pc --level houses --windowed 2560 1440` (Calvin's playtest size).
+
 ## Building (Linux x86_64)
 ```
 ./setup_deps.sh        # once: zig, raylib 5.5, SDL2 2.30.9 into ./deps

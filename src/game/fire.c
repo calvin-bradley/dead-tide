@@ -154,7 +154,8 @@ static float angDiff(float a,float b){ float d=fmodf(b-a+3*PI,2*PI)-PI; return d
 static void updatePlayer(int idx,float scale,Vector2 mouseWorld){
     Player *P=&pl[idx]; if(P->cd>0) P->cd--;
     if(P->vaultT>0){ P->vaultT--; float k=1-P->vaultT/22.0f; k=k*k*(3-2*k);           // vaulting through a window
-        P->p=v2(P->vaultFrom.x+(P->vaultTo.x-P->vaultFrom.x)*k,P->vaultFrom.y+(P->vaultTo.y-P->vaultFrom.y)*k); P->moving=true; return; }
+        P->p=v2(P->vaultFrom.x+(P->vaultTo.x-P->vaultFrom.x)*k,P->vaultFrom.y+(P->vaultTo.y-P->vaultFrom.y)*k); P->moving=true;
+        P->useNow=false; P->useHeld=true; return; }
     Vector2 mv={0,0}; bool wantFire=false; float aimTo=P->aim; bool aimSet=false; bool useDown=false;
     int pi=P->pad;
     if(!P->ai){
