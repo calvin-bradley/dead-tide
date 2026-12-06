@@ -39,6 +39,9 @@ static void bindLit(float losMin,float selfLit){
     SetShaderValue(shLit,uT_res,res,SHADER_UNIFORM_VEC2); SetShaderValue(shLit,uT_losOn,&lo,SHADER_UNIFORM_FLOAT); SetShaderValue(shLit,uT_losMin,&losMin,SHADER_UNIFORM_FLOAT); SetShaderValue(shLit,uT_self,&selfLit,SHADER_UNIFORM_FLOAT);
 }
 static void drawTile(int cell,float x,float y){ float sx=(cell%28)*36+2, sy=(cell/28)*36+2; DrawTexturePro(texTiles,(Rectangle){sx,sy,32,32},(Rectangle){x,y,TS,TS},v2(0,0),0,WHITE); }
+static void drawTileTurned(int cell,float x,float y,int turn){
+    float sx=(cell%28)*36+2, sy=(cell/28)*36+2; float w=(turn&4)?-32.0f:32.0f;
+    DrawTexturePro(texTiles,(Rectangle){sx,sy,w,32},(Rectangle){x+TS*0.5f,y+TS*0.5f,TS,TS},v2(TS*0.5f,TS*0.5f),(turn&3)*90.0f,WHITE); }
 static int floorCell(int x,int y){ int f=ftype[y][x]; if(f>=NFLOOR) f=F_CONCRETE; return f*8+(fvar[y][x]&7); }
 
 static Vector2 torchPoly[2][3000], losPoly[2][5000]; static int torchN[2], losN[2];
@@ -85,6 +88,7 @@ static void renderWorld(void){
     if(x0<0)x0=0; if(y0<0)y0=0; if(x1>MW)x1=MW; if(y1>MH)y1=MH;
     BeginShaderMode(shLit); bindLit(0,0);
     for(int y=y0;y<y1;y++) for(int x=x0;x<x1;x++){ int t=tmap[y][x]; if(t==T_WALL) continue; drawTile(floorCell(x,y),x*TS,y*TS); }
+    for(int k=0;k<2;k++) for(int y=y0;y<y1;y++) for(int x=x0;x<x1;x++) if(ovl[k][y][x]) drawTileTurned(ovl[k][y][x],x*TS,y*TS,ovlT[k][y][x]);
     for(int cy=(int)(cam.y/DCH);cy<=(int)((cam.y+VH)/DCH)&&cy<DCY;cy++) for(int cx=(int)(cam.x/DCH);cx<=(int)((cam.x+VW)/DCH)&&cx<DCX;cx++)
         if(decUsed[cy][cx]) DrawTexturePro(rtDec[cy][cx].texture,(Rectangle){0,0,DCH*DS,-DCH*DS},(Rectangle){(float)cx*DCH,(float)cy*DCH,DCH,DCH},v2(0,0),0,WHITE);
     for(int y=y0;y<y1;y++) for(int x=x0;x<x1;x++) if(deco[y][x]==1) drawTile(CELL_RUBBLE,x*TS,y*TS);

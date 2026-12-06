@@ -31,19 +31,27 @@ Then **Map > Add External Tileset** and pick `dead-tide.tsx`. Save it in this fo
 ## The tiles
 The tileset is the game's own tile sheet (painted by `tools/tile_forge.py`), so what you paint is what you get.
 Hover a tile in Tiled to see its name.
-- **Floors:** 24 types, each a row of 8 variants. Mix the variants so floors don't look repeated
-  (in Tiled, select a strip of variants and paint, or use the Random mode, the dice button).
-  Indoors: wood, dark wood, carpet red/blue, kitchen, lino, bathroom, grey tiles, concrete, stained concrete.
-  Outdoors: asphalt, road dashes (across/down), road edges with double yellow lines, pavement, kerbs, grass.
-- **Kerbs and road edges** come in four directions; the name says where the road (or kerb) is.
+- **Floors:** 34 types, each a row of 8 variants. Mix the variants so floors don't look repeated
+  (select a strip of variants and paint, or turn on Random mode, the dice button).
+  Indoors: wood, dark wood, parquet, carpets, office carpet, kitchen, lino, bathroom, terracotta, grey tiles,
+  shop vinyl, mall marble, metal plate, concrete. Outdoors: asphalt (plain, patched, cracked), pavement,
+  kerbs (four directions, the name says where the road is), cobbles, block paving, gravel, grass, dead grass,
+  mud, sand, dirt path, car park.
 - **Solid:** wall, arcade cabinet, crate (burns), counter, table, barrel, explosive barrel.
 - Anywhere with nothing painted counts as outside the level (solid).
 - Brick wall fronts and the soft shadows along walls are added by the game. Just paint plain wall.
 
-To change how a floor looks, edit its colours in `tools/tile_forge.py` and run `./build.sh tiles`.
+## Markings and clutter
+The bottom rows of the tileset are see-through tiles that sit on top of the floor: road lines, double
+yellows, zebra stripes, zigzags, give way, stop lines, arrows, hatching, box junctions, parking bays,
+plus manholes, drains, puddles, oil, cracks, tyre marks, litter, leaves, broken glass, blood and rubble.
+- Paint them on their own layer above the floor (the street uses one called **markings**).
+  Up to two can stack on the same square.
+- They're drawn for a road running left to right. **Z** rotates the tile under your cursor, **X** and
+  **Y** flip it, so one tile covers every direction.
+- UK centre line: put `centre line dash` on every square along the middle of the road.
 
-Use two tile layers, **floor** and **walls**, so props can sit on top of a floor. The names don't
-matter to the game. Hidden layers are skipped.
+To change how a floor or marking looks, edit `tools/tile_forge.py` and run `./build.sh tiles`.
 
 ## Objects (object layer called objects)
 Place with the point tool (I) or rectangle tool (R), then set **Class** in the Properties panel.

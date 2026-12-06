@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<tileset version="1.10" tiledversion="1.11.0" name="dead-tide" tilewidth="32" tileheight="32" spacing="4" margin="2" tilecount="392" columns="28">
- <image source="../assets/tiles.png" width="1024" height="512"/>
+<tileset version="1.10" tiledversion="1.11.0" name="dead-tide" tilewidth="32" tileheight="32" spacing="4" margin="2" tilecount="784" columns="28">
+ <transformations hflip="1" vflip="1" rotate="1" preferuntransformed="1"/>
+ <image source="../assets/tiles.png" width="1024" height="1024"/>
  <tile id="0" type="floor: arcade carpet"/>
  <tile id="1" type="floor: arcade carpet"/>
  <tile id="2" type="floor: arcade carpet"/>
@@ -89,117 +90,229 @@
  <tile id="85" type="floor: asphalt"/>
  <tile id="86" type="floor: asphalt"/>
  <tile id="87" type="floor: asphalt"/>
- <tile id="88" type="floor: road dash across"/>
- <tile id="89" type="floor: road dash across"/>
- <tile id="90" type="floor: road dash across"/>
- <tile id="91" type="floor: road dash across"/>
- <tile id="92" type="floor: road dash across"/>
- <tile id="93" type="floor: road dash across"/>
- <tile id="94" type="floor: road dash across"/>
- <tile id="95" type="floor: road dash across"/>
- <tile id="96" type="floor: road dash down"/>
- <tile id="97" type="floor: road dash down"/>
- <tile id="98" type="floor: road dash down"/>
- <tile id="99" type="floor: road dash down"/>
- <tile id="100" type="floor: road dash down"/>
- <tile id="101" type="floor: road dash down"/>
- <tile id="102" type="floor: road dash down"/>
- <tile id="103" type="floor: road dash down"/>
- <tile id="104" type="floor: road edge, kerb above"/>
- <tile id="105" type="floor: road edge, kerb above"/>
- <tile id="106" type="floor: road edge, kerb above"/>
- <tile id="107" type="floor: road edge, kerb above"/>
- <tile id="108" type="floor: road edge, kerb above"/>
- <tile id="109" type="floor: road edge, kerb above"/>
- <tile id="110" type="floor: road edge, kerb above"/>
- <tile id="111" type="floor: road edge, kerb above"/>
- <tile id="112" type="floor: road edge, kerb below"/>
- <tile id="113" type="floor: road edge, kerb below"/>
- <tile id="114" type="floor: road edge, kerb below"/>
- <tile id="115" type="floor: road edge, kerb below"/>
- <tile id="116" type="floor: road edge, kerb below"/>
- <tile id="117" type="floor: road edge, kerb below"/>
- <tile id="118" type="floor: road edge, kerb below"/>
- <tile id="119" type="floor: road edge, kerb below"/>
- <tile id="120" type="floor: road edge, kerb left"/>
- <tile id="121" type="floor: road edge, kerb left"/>
- <tile id="122" type="floor: road edge, kerb left"/>
- <tile id="123" type="floor: road edge, kerb left"/>
- <tile id="124" type="floor: road edge, kerb left"/>
- <tile id="125" type="floor: road edge, kerb left"/>
- <tile id="126" type="floor: road edge, kerb left"/>
- <tile id="127" type="floor: road edge, kerb left"/>
- <tile id="128" type="floor: road edge, kerb right"/>
- <tile id="129" type="floor: road edge, kerb right"/>
- <tile id="130" type="floor: road edge, kerb right"/>
- <tile id="131" type="floor: road edge, kerb right"/>
- <tile id="132" type="floor: road edge, kerb right"/>
- <tile id="133" type="floor: road edge, kerb right"/>
- <tile id="134" type="floor: road edge, kerb right"/>
- <tile id="135" type="floor: road edge, kerb right"/>
- <tile id="136" type="floor: pavement"/>
- <tile id="137" type="floor: pavement"/>
- <tile id="138" type="floor: pavement"/>
- <tile id="139" type="floor: pavement"/>
- <tile id="140" type="floor: pavement"/>
- <tile id="141" type="floor: pavement"/>
- <tile id="142" type="floor: pavement"/>
- <tile id="143" type="floor: pavement"/>
- <tile id="144" type="floor: kerb, road below"/>
- <tile id="145" type="floor: kerb, road below"/>
- <tile id="146" type="floor: kerb, road below"/>
- <tile id="147" type="floor: kerb, road below"/>
- <tile id="148" type="floor: kerb, road below"/>
- <tile id="149" type="floor: kerb, road below"/>
- <tile id="150" type="floor: kerb, road below"/>
- <tile id="151" type="floor: kerb, road below"/>
- <tile id="152" type="floor: kerb, road above"/>
- <tile id="153" type="floor: kerb, road above"/>
- <tile id="154" type="floor: kerb, road above"/>
- <tile id="155" type="floor: kerb, road above"/>
- <tile id="156" type="floor: kerb, road above"/>
- <tile id="157" type="floor: kerb, road above"/>
- <tile id="158" type="floor: kerb, road above"/>
- <tile id="159" type="floor: kerb, road above"/>
- <tile id="160" type="floor: kerb, road left"/>
- <tile id="161" type="floor: kerb, road left"/>
- <tile id="162" type="floor: kerb, road left"/>
- <tile id="163" type="floor: kerb, road left"/>
- <tile id="164" type="floor: kerb, road left"/>
- <tile id="165" type="floor: kerb, road left"/>
- <tile id="166" type="floor: kerb, road left"/>
- <tile id="167" type="floor: kerb, road left"/>
- <tile id="168" type="floor: kerb, road right"/>
- <tile id="169" type="floor: kerb, road right"/>
- <tile id="170" type="floor: kerb, road right"/>
- <tile id="171" type="floor: kerb, road right"/>
- <tile id="172" type="floor: kerb, road right"/>
- <tile id="173" type="floor: kerb, road right"/>
- <tile id="174" type="floor: kerb, road right"/>
- <tile id="175" type="floor: kerb, road right"/>
- <tile id="176" type="floor: grass"/>
- <tile id="177" type="floor: grass"/>
- <tile id="178" type="floor: grass"/>
- <tile id="179" type="floor: grass"/>
- <tile id="180" type="floor: grass"/>
- <tile id="181" type="floor: grass"/>
- <tile id="182" type="floor: grass"/>
- <tile id="183" type="floor: grass"/>
- <tile id="184" type="floor: concrete, stained"/>
- <tile id="185" type="floor: concrete, stained"/>
- <tile id="186" type="floor: concrete, stained"/>
- <tile id="187" type="floor: concrete, stained"/>
- <tile id="188" type="floor: concrete, stained"/>
- <tile id="189" type="floor: concrete, stained"/>
- <tile id="190" type="floor: concrete, stained"/>
- <tile id="191" type="floor: concrete, stained"/>
- <tile id="192" type="wall"/>
- <tile id="193" type="wall face (automatic)"/>
- <tile id="194" type="arcade cabinet"/>
- <tile id="195" type="crate (burns)"/>
- <tile id="196" type="counter"/>
- <tile id="197" type="table"/>
- <tile id="198" type="barrel"/>
- <tile id="199" type="explosive barrel"/>
- <tile id="200" type="rubble (automatic)"/>
+ <tile id="88" type="floor: asphalt, patched"/>
+ <tile id="89" type="floor: asphalt, patched"/>
+ <tile id="90" type="floor: asphalt, patched"/>
+ <tile id="91" type="floor: asphalt, patched"/>
+ <tile id="92" type="floor: asphalt, patched"/>
+ <tile id="93" type="floor: asphalt, patched"/>
+ <tile id="94" type="floor: asphalt, patched"/>
+ <tile id="95" type="floor: asphalt, patched"/>
+ <tile id="96" type="floor: asphalt, cracked"/>
+ <tile id="97" type="floor: asphalt, cracked"/>
+ <tile id="98" type="floor: asphalt, cracked"/>
+ <tile id="99" type="floor: asphalt, cracked"/>
+ <tile id="100" type="floor: asphalt, cracked"/>
+ <tile id="101" type="floor: asphalt, cracked"/>
+ <tile id="102" type="floor: asphalt, cracked"/>
+ <tile id="103" type="floor: asphalt, cracked"/>
+ <tile id="104" type="floor: pavement"/>
+ <tile id="105" type="floor: pavement"/>
+ <tile id="106" type="floor: pavement"/>
+ <tile id="107" type="floor: pavement"/>
+ <tile id="108" type="floor: pavement"/>
+ <tile id="109" type="floor: pavement"/>
+ <tile id="110" type="floor: pavement"/>
+ <tile id="111" type="floor: pavement"/>
+ <tile id="112" type="floor: kerb, road below"/>
+ <tile id="113" type="floor: kerb, road below"/>
+ <tile id="114" type="floor: kerb, road below"/>
+ <tile id="115" type="floor: kerb, road below"/>
+ <tile id="116" type="floor: kerb, road below"/>
+ <tile id="117" type="floor: kerb, road below"/>
+ <tile id="118" type="floor: kerb, road below"/>
+ <tile id="119" type="floor: kerb, road below"/>
+ <tile id="120" type="floor: kerb, road above"/>
+ <tile id="121" type="floor: kerb, road above"/>
+ <tile id="122" type="floor: kerb, road above"/>
+ <tile id="123" type="floor: kerb, road above"/>
+ <tile id="124" type="floor: kerb, road above"/>
+ <tile id="125" type="floor: kerb, road above"/>
+ <tile id="126" type="floor: kerb, road above"/>
+ <tile id="127" type="floor: kerb, road above"/>
+ <tile id="128" type="floor: kerb, road left"/>
+ <tile id="129" type="floor: kerb, road left"/>
+ <tile id="130" type="floor: kerb, road left"/>
+ <tile id="131" type="floor: kerb, road left"/>
+ <tile id="132" type="floor: kerb, road left"/>
+ <tile id="133" type="floor: kerb, road left"/>
+ <tile id="134" type="floor: kerb, road left"/>
+ <tile id="135" type="floor: kerb, road left"/>
+ <tile id="136" type="floor: kerb, road right"/>
+ <tile id="137" type="floor: kerb, road right"/>
+ <tile id="138" type="floor: kerb, road right"/>
+ <tile id="139" type="floor: kerb, road right"/>
+ <tile id="140" type="floor: kerb, road right"/>
+ <tile id="141" type="floor: kerb, road right"/>
+ <tile id="142" type="floor: kerb, road right"/>
+ <tile id="143" type="floor: kerb, road right"/>
+ <tile id="144" type="floor: grass"/>
+ <tile id="145" type="floor: grass"/>
+ <tile id="146" type="floor: grass"/>
+ <tile id="147" type="floor: grass"/>
+ <tile id="148" type="floor: grass"/>
+ <tile id="149" type="floor: grass"/>
+ <tile id="150" type="floor: grass"/>
+ <tile id="151" type="floor: grass"/>
+ <tile id="152" type="floor: concrete, stained"/>
+ <tile id="153" type="floor: concrete, stained"/>
+ <tile id="154" type="floor: concrete, stained"/>
+ <tile id="155" type="floor: concrete, stained"/>
+ <tile id="156" type="floor: concrete, stained"/>
+ <tile id="157" type="floor: concrete, stained"/>
+ <tile id="158" type="floor: concrete, stained"/>
+ <tile id="159" type="floor: concrete, stained"/>
+ <tile id="160" type="floor: cobbles"/>
+ <tile id="161" type="floor: cobbles"/>
+ <tile id="162" type="floor: cobbles"/>
+ <tile id="163" type="floor: cobbles"/>
+ <tile id="164" type="floor: cobbles"/>
+ <tile id="165" type="floor: cobbles"/>
+ <tile id="166" type="floor: cobbles"/>
+ <tile id="167" type="floor: cobbles"/>
+ <tile id="168" type="floor: block paving"/>
+ <tile id="169" type="floor: block paving"/>
+ <tile id="170" type="floor: block paving"/>
+ <tile id="171" type="floor: block paving"/>
+ <tile id="172" type="floor: block paving"/>
+ <tile id="173" type="floor: block paving"/>
+ <tile id="174" type="floor: block paving"/>
+ <tile id="175" type="floor: block paving"/>
+ <tile id="176" type="floor: gravel"/>
+ <tile id="177" type="floor: gravel"/>
+ <tile id="178" type="floor: gravel"/>
+ <tile id="179" type="floor: gravel"/>
+ <tile id="180" type="floor: gravel"/>
+ <tile id="181" type="floor: gravel"/>
+ <tile id="182" type="floor: gravel"/>
+ <tile id="183" type="floor: gravel"/>
+ <tile id="184" type="floor: mud"/>
+ <tile id="185" type="floor: mud"/>
+ <tile id="186" type="floor: mud"/>
+ <tile id="187" type="floor: mud"/>
+ <tile id="188" type="floor: mud"/>
+ <tile id="189" type="floor: mud"/>
+ <tile id="190" type="floor: mud"/>
+ <tile id="191" type="floor: mud"/>
+ <tile id="192" type="floor: sand"/>
+ <tile id="193" type="floor: sand"/>
+ <tile id="194" type="floor: sand"/>
+ <tile id="195" type="floor: sand"/>
+ <tile id="196" type="floor: sand"/>
+ <tile id="197" type="floor: sand"/>
+ <tile id="198" type="floor: sand"/>
+ <tile id="199" type="floor: sand"/>
+ <tile id="200" type="floor: parquet"/>
+ <tile id="201" type="floor: parquet"/>
+ <tile id="202" type="floor: parquet"/>
+ <tile id="203" type="floor: parquet"/>
+ <tile id="204" type="floor: parquet"/>
+ <tile id="205" type="floor: parquet"/>
+ <tile id="206" type="floor: parquet"/>
+ <tile id="207" type="floor: parquet"/>
+ <tile id="208" type="floor: office carpet"/>
+ <tile id="209" type="floor: office carpet"/>
+ <tile id="210" type="floor: office carpet"/>
+ <tile id="211" type="floor: office carpet"/>
+ <tile id="212" type="floor: office carpet"/>
+ <tile id="213" type="floor: office carpet"/>
+ <tile id="214" type="floor: office carpet"/>
+ <tile id="215" type="floor: office carpet"/>
+ <tile id="216" type="floor: terracotta"/>
+ <tile id="217" type="floor: terracotta"/>
+ <tile id="218" type="floor: terracotta"/>
+ <tile id="219" type="floor: terracotta"/>
+ <tile id="220" type="floor: terracotta"/>
+ <tile id="221" type="floor: terracotta"/>
+ <tile id="222" type="floor: terracotta"/>
+ <tile id="223" type="floor: terracotta"/>
+ <tile id="224" type="floor: metal plate"/>
+ <tile id="225" type="floor: metal plate"/>
+ <tile id="226" type="floor: metal plate"/>
+ <tile id="227" type="floor: metal plate"/>
+ <tile id="228" type="floor: metal plate"/>
+ <tile id="229" type="floor: metal plate"/>
+ <tile id="230" type="floor: metal plate"/>
+ <tile id="231" type="floor: metal plate"/>
+ <tile id="232" type="floor: mall marble"/>
+ <tile id="233" type="floor: mall marble"/>
+ <tile id="234" type="floor: mall marble"/>
+ <tile id="235" type="floor: mall marble"/>
+ <tile id="236" type="floor: mall marble"/>
+ <tile id="237" type="floor: mall marble"/>
+ <tile id="238" type="floor: mall marble"/>
+ <tile id="239" type="floor: mall marble"/>
+ <tile id="240" type="floor: shop vinyl"/>
+ <tile id="241" type="floor: shop vinyl"/>
+ <tile id="242" type="floor: shop vinyl"/>
+ <tile id="243" type="floor: shop vinyl"/>
+ <tile id="244" type="floor: shop vinyl"/>
+ <tile id="245" type="floor: shop vinyl"/>
+ <tile id="246" type="floor: shop vinyl"/>
+ <tile id="247" type="floor: shop vinyl"/>
+ <tile id="248" type="floor: car park"/>
+ <tile id="249" type="floor: car park"/>
+ <tile id="250" type="floor: car park"/>
+ <tile id="251" type="floor: car park"/>
+ <tile id="252" type="floor: car park"/>
+ <tile id="253" type="floor: car park"/>
+ <tile id="254" type="floor: car park"/>
+ <tile id="255" type="floor: car park"/>
+ <tile id="256" type="floor: dirt path"/>
+ <tile id="257" type="floor: dirt path"/>
+ <tile id="258" type="floor: dirt path"/>
+ <tile id="259" type="floor: dirt path"/>
+ <tile id="260" type="floor: dirt path"/>
+ <tile id="261" type="floor: dirt path"/>
+ <tile id="262" type="floor: dirt path"/>
+ <tile id="263" type="floor: dirt path"/>
+ <tile id="264" type="floor: dead grass"/>
+ <tile id="265" type="floor: dead grass"/>
+ <tile id="266" type="floor: dead grass"/>
+ <tile id="267" type="floor: dead grass"/>
+ <tile id="268" type="floor: dead grass"/>
+ <tile id="269" type="floor: dead grass"/>
+ <tile id="270" type="floor: dead grass"/>
+ <tile id="271" type="floor: dead grass"/>
+ <tile id="448" type="wall"/>
+ <tile id="449" type="wall face (automatic)"/>
+ <tile id="450" type="arcade cabinet"/>
+ <tile id="451" type="crate (burns)"/>
+ <tile id="452" type="counter"/>
+ <tile id="453" type="table"/>
+ <tile id="454" type="barrel"/>
+ <tile id="455" type="explosive barrel"/>
+ <tile id="456" type="rubble (automatic)"/>
+ <tile id="504" type="mark: centre line dash"/>
+ <tile id="505" type="mark: lane line dash"/>
+ <tile id="506" type="mark: solid line, middle"/>
+ <tile id="507" type="mark: edge line, top"/>
+ <tile id="508" type="mark: double white, middle"/>
+ <tile id="509" type="mark: double yellow, top"/>
+ <tile id="510" type="mark: single yellow, top"/>
+ <tile id="511" type="mark: give way line (across road)"/>
+ <tile id="512" type="mark: stop line (across road)"/>
+ <tile id="513" type="mark: give way triangle"/>
+ <tile id="514" type="mark: zebra stripe"/>
+ <tile id="515" type="mark: zigzag, white"/>
+ <tile id="516" type="mark: zigzag, yellow"/>
+ <tile id="517" type="mark: hatching"/>
+ <tile id="518" type="mark: yellow box junction"/>
+ <tile id="519" type="mark: arrow ahead"/>
+ <tile id="520" type="mark: arrow turn"/>
+ <tile id="521" type="mark: parking bay line"/>
+ <tile id="522" type="mark: bus lane line, top"/>
+ <tile id="523" type="mark: short dashes, middle"/>
+ <tile id="524" type="mark: manhole cover"/>
+ <tile id="525" type="mark: drain grate, bottom edge"/>
+ <tile id="526" type="mark: puddle"/>
+ <tile id="527" type="mark: oil stain"/>
+ <tile id="528" type="mark: crack"/>
+ <tile id="529" type="mark: tyre marks"/>
+ <tile id="530" type="mark: litter"/>
+ <tile id="531" type="mark: leaves"/>
+ <tile id="532" type="mark: broken glass"/>
+ <tile id="533" type="mark: blood pool"/>
+ <tile id="534" type="mark: blood smear"/>
+ <tile id="535" type="mark: rubble"/>
 </tileset>

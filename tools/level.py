@@ -16,8 +16,29 @@ PX = 2.0                     # Tiled pixels per game unit (Tiled tiles are 32px,
 
 # Tile id in assets/tiles.png (made by tools/tile_forge.py) -> what it means in the game.
 # Ids 0-191 are floors: type id//8, variant id%8. Solids from 192: tile character written to the .lvl.
-NFLOOR = 24
-SOLIDS = {192: '#', 193: '#', 194: 'A', 195: 'C', 196: 'N', 197: 'T', 198: 'B', 199: 'X'}
+NFLOOR = 56
+SOLIDS = {448: '#', 449: '#', 450: 'A', 451: 'C', 452: 'N', 453: 'T', 454: 'B', 455: 'X'}
+MARK0 = 504
+
+
+def turn_of(gid):
+    """Tiled's flip bits (horizontal, vertical, diagonal) -> quarter turns clockwise + 4 if mirrored."""
+    h, v, d = bool(gid & 0x80000000), bool(gid & 0x40000000), bool(gid & 0x20000000)
+    mat = lambda a, b, c, e: (a, b, c, e)
+    mul = lambda p, q: (p[0]*q[0]+p[1]*q[2], p[0]*q[1]+p[1]*q[3], p[2]*q[0]+p[3]*q[2], p[2]*q[1]+p[3]*q[3])
+    I, H, V, D = mat(1, 0, 0, 1), mat(-1, 0, 0, 1), mat(1, 0, 0, -1), mat(0, 1, 1, 0)
+    want = I
+    if d: want = mul(D, want)
+    if h: want = mul(H, want)
+    if v: want = mul(V, want)
+    rot = mat(0, -1, 1, 0)          # a quarter turn clockwise on screen (y down)
+    for m in (0, 1):
+        r = I
+        for k in range(4):
+            if mul(r, H if m else I) == want:
+                return k + 4 * m
+            r = mul(rot, r)
+    return 0
 FLICKER = {'none': 0, 'bulb': 1, 'neon': 2, 'fire': 3, 'screen': 4}
 DEFAULTS = {   # must match levels/dead-tide.tiled-project, because Tiled leaves out values equal to the default
     'light': {'radius': 280.0, 'color': '#ffffd9a0', 'intensity': 1.0, 'flicker': 'none'},
@@ -52,6 +73,7 @@ def convert(path):
         fail('tiles must be 32x32')
     firstgid = m['tilesets'][0]['firstgid'] if m.get('tilesets') else 1
 
+    marks = []
     solid = [['.'] * W for _ in range(H)]
     floor = [[None] * W for _ in range(H)]
     objs, seen = [], {}
@@ -63,11 +85,14 @@ def convert(path):
             if isinstance(data, str):
                 fail('layer "%s" is compressed. In Tiled: Map > Map Properties, set Tile Layer Format to CSV.' % L['name'])
             for i, g in enumerate(data):
+                turn = turn_of(g)
                 g &= 0x0FFFFFFF        # strip flip flags
                 if not g:
                     continue
                 t, x, y = g - firstgid, i % W, i // W
-                if t < NFLOOR * 8:
+                if t >= MARK0:
+                    marks.append('mark %d %d %d %d' % (x, y, t, turn))
+                elif t < NFLOOR * 8:
                     floor[y][x] = (t // 8, t % 8)
                 elif t in SOLIDS:
                     solid[y][x] = SOLIDS[t]
@@ -108,7 +133,7 @@ def convert(path):
             ft, fv = f if f else (3, 0)          # concrete
             row.append('%s%02x%d' % (s, ft, fv))
         lines.append(' '.join(row))
-    lines += objs
+    lines += marks + objs
     os.makedirs(OUT, exist_ok=True)
     out = os.path.join(OUT, name + '.lvl')
     open(out, 'w').write('\n'.join(lines) + '\n')

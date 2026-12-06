@@ -4,10 +4,13 @@
 Every look is set by the numbers in the FLOORS list and the painter functions below: change a colour,
 run  ./build.sh art  (or  python3 tools/tile_forge.py), and the game and Tiled both pick it up.
 
-Atlas: 1024x512, 28 cells per row, each cell 32x32 with a 2 px gutter (36 px stride), so the game can
+Atlas: 1024x1024, 28 cells per row, each cell 32x32 with a 2 px gutter (36 px stride), so the game can
 draw tiles smoothed without neighbouring cells bleeding in. Cell index = row*28 + column, which is also
-the tile id in Tiled. Floor type f, variant v (0-7) is cell f*8+v. Solid tiles start at cell 192.
-Keep the FLOORS order in step with the F_ list in src/game/map.c and tools/level.py.
+the tile id in Tiled.
+  cells   0-447  floors: type f, variant v (0-7) is cell f*8+v   (room for 56 types)
+  cells 448-503  solids (walls, props)
+  cells 504-783  markings and clutter: see-through tiles drawn over the floor (road lines, drains, glass...)
+Only ever add to the end of FLOORS / SOLIDS / MARKINGS, or saved levels will change.
 """
 import os, numpy as np
 from PIL import Image
@@ -125,18 +128,110 @@ def grass(v):
     for _ in range(80): y, x = R.integers(0, TP, 2); t[y, x] *= 1.35
     return t
 
+def cobbles(v):
+    t = base((92, 90, 88), 0.1, 0.1, 5)
+    for row in range(4):
+        off = 4 if row % 2 else 0
+        for c in range(-1, 4):
+            x0, y0 = c * 8 + off, row * 8
+            k = 0.8 + 0.35 * R.random()
+            for y in range(y0, y0 + 8):
+                for x in range(x0, x0 + 8):
+                    if 0 <= x < TP:
+                        e = min(x - x0, x0 + 7 - x, y - y0, y0 + 7 - y)
+                        t[y, x] *= k * (0.55 if e == 0 else 0.85 if e == 1 else 1.0)
+    return grime(t, 0.18)
+
+def block_paving(v):
+    t = base((150, 96, 76), 0.1, 0.1, 5)
+    for by in range(0, TP, 8):
+        for bx in range(0, TP, 16):
+            o = 8 if (by // 8) % 2 else 0
+            for x in (bx + o, bx + o + 15):
+                t[by:by + 8, x % TP] *= 0.6
+            t[by:by + 8, (bx + o) % TP:(bx + o) % TP + 16] *= 0.9 + 0.2 * R.random()
+        t[by] *= 0.6
+    return grime(t, 0.15)
+
+def gravel(v):
+    t = base((130, 122, 108), 0.6, 0.15, 2)
+    for _ in range(70):
+        y, x = R.integers(0, TP, 2); t[y, x] *= 0.55; t[(y + 1) % TP, x] *= 1.25
+    return t
+
+def mud(v):   return grime(base((76, 58, 40), 0.25, 0.35, 3), 0.25, 2.5)
+def sand(v):  return base((196, 176, 132), 0.2, 0.15, 4)
+def dead_grass(v): return base((110, 104, 58), 0.45, 0.3, 2.5)
+def dirt_path(v):  return grime(base((116, 92, 66), 0.3, 0.25, 3), 0.15)
+
+def asphalt_patched(v):
+    t = asphalt(v); m = pnoise(5); patch = m > 0.55
+    t[patch] = t[patch] * 0.75 + np.array([0.04, 0.04, 0.05])
+    return t
+
+def asphalt_cracked(v):
+    t = asphalt(v); y = int(R.integers(6, 26)); x = 0
+    while x < TP:
+        t[y % TP, x] *= 0.35; t[(y + 1) % TP, x] *= 0.7
+        x += 1; y += int(R.integers(-1, 2))
+    return t
+
+def parquet(v):
+    t = base((150, 104, 62), 0.05, 0.05, 6)
+    for by in range(0, TP, 8):
+        for bx in range(0, TP, 8):
+            blk = t[by:by + 8, bx:bx + 8]; blk *= 0.88 + 0.22 * R.random()
+            if ((bx + by) // 8) % 2: blk[:, ::2] *= 0.94
+            else: blk[::2] *= 0.94
+            blk[0] *= 0.7; blk[:, 0] *= 0.7
+    return grime(t, 0.06)
+
+def office_carpet(v):
+    t = base((92, 94, 98), 0.35, 0.1, 2)
+    if v % 4 == 0: t[:, :] *= 0.97
+    return grime(t, 0.08)
+
+def terracotta(v):
+    t = base((168, 92, 62), 0.08, 0.1, 5)
+    for y in (0, 16):
+        for x in (0, 16): t[y:y + 16, x:x + 16] *= 0.9 + 0.16 * R.random()
+    t[0] = mix(t[0], np.array([0.55, 0.5, 0.45]), 0.6); t[16] = mix(t[16], np.array([0.55, 0.5, 0.45]), 0.6)
+    t[:, 0] = mix(t[:, 0], np.array([0.55, 0.5, 0.45]), 0.6); t[:, 16] = mix(t[:, 16], np.array([0.55, 0.5, 0.45]), 0.6)
+    return grime(t, 0.1)
+
+def metal_plate(v):
+    t = base((110, 114, 118), 0.08, 0.15, 5)
+    for y in range(2, TP, 6):
+        for x in range(2 + (y // 6 % 2) * 3, TP, 6):
+            t[y, x] *= 1.35; t[y, (x + 1) % TP] *= 1.35; t[(y + 1) % TP, x] *= 0.7
+    t[0] *= 0.55; t[:, 0] *= 0.55
+    return grime(t, 0.12)
+
+def marble(v):
+    t = base((214, 206, 190), 0.03, 0.12, 5)
+    vein = pnoise(1.5); t *= (1 - 0.18 * np.clip((np.abs(vein - 0.5) < 0.03) * 1.0, 0, 1))[..., None]
+    t[0] *= 0.8; t[:, 0] *= 0.8
+    return grime(t, 0.04)
+
+def shop_vinyl(v):
+    t = base((222, 222, 216), 0.03, 0.05, 6); t[0] *= 0.85; t[:, 0] *= 0.85; return grime(t, 0.1)
+
+def car_park(v):
+    t = base((106, 122, 112), 0.25, 0.2, 4); return grime(t, 0.2)
+
 # name shown in Tiled, painter. Order = floor type number.
 FLOORS = [
     ('arcade carpet', arcade), ('grey tiles', grey_tiles), ('wood', wood), ('concrete', concrete),
     ('kitchen', kitchen), ('carpet red', lambda v: carpet(v, (98, 44, 48))), ('carpet blue', lambda v: carpet(v, (50, 62, 94))),
     ('dark wood', lambda v: wood(v, (86, 60, 42))), ('lino', lino), ('bathroom', bathroom),
-    ('asphalt', asphalt), ('road dash across', road_dash), ('road dash down', lambda v: road_dash(v, True)),
-    ('road edge, kerb above', lambda v: road_edge(v, 0)), ('road edge, kerb below', lambda v: road_edge(v, 2)),
-    ('road edge, kerb left', lambda v: road_edge(v, 1)), ('road edge, kerb right', lambda v: road_edge(v, 3)),
+    ('asphalt', asphalt), ('asphalt, patched', asphalt_patched), ('asphalt, cracked', asphalt_cracked),
     ('pavement', pavement),
     ('kerb, road below', lambda v: kerb(v, 0)), ('kerb, road above', lambda v: kerb(v, 2)),
     ('kerb, road left', lambda v: kerb(v, 3)), ('kerb, road right', lambda v: kerb(v, 1)),
     ('grass', grass), ('concrete, stained', lambda v: concrete(v, True)),
+    ('cobbles', cobbles), ('block paving', block_paving), ('gravel', gravel), ('mud', mud), ('sand', sand),
+    ('parquet', parquet), ('office carpet', office_carpet), ('terracotta', terracotta), ('metal plate', metal_plate),
+    ('mall marble', marble), ('shop vinyl', shop_vinyl), ('car park', car_park), ('dirt path', dirt_path), ('dead grass', dead_grass),
 ]
 
 def wall_top(v):
@@ -151,35 +246,167 @@ def brick_face(v):     # drawn on a wall tile when the tile below is floor
     t[:5] *= np.linspace(0.45, 1, 5)[:, None, None]      # shadow under the wall cap
     return t
 
-SOLIDS = [  # cell 192 onwards: (name, image RGBA 32x32)
+SOLIDS = [  # cell 448 onwards: (name, painter or (column, row) in art-src/props32.png)
     ('wall', wall_top), ('wall face (automatic)', brick_face),
     ('arcade cabinet', (11, 0)), ('crate (burns)', (12, 0)), ('counter', (13, 0)), ('table', (14, 0)),
     ('barrel', (15, 0)), ('explosive barrel', (15, 1)), ('rubble (automatic)', (12, 1)),
 ]
 
+# ------------------------------------------------------------------ markings and clutter (see-through, drawn over floors)
+# Drawn for a road running left to right; rotate and flip them in Tiled (Z, X, Y keys) for other directions.
+from PIL import ImageDraw, ImageFilter
+SS = 4                                   # supersample for smooth edges
+PW, PY = (222, 222, 210), (222, 178, 52) # paint white, paint yellow
+
+def canvas(): im = Image.new('RGBA', (TP * SS, TP * SS)); return im, ImageDraw.Draw(im)
+def S(*v): return [int(round(a * SS)) for a in v]
+
+def finish(im, wear=0.25, blur=0.0):
+    im = im.resize((TP, TP), Image.LANCZOS)
+    if blur: im = im.filter(ImageFilter.GaussianBlur(blur))
+    a = np.asarray(im, np.float32) / 255
+    if wear:
+        n = R.random((TP, TP)) * 0.5 + pnoise(1.5) * 0.5
+        a[..., 3] *= np.clip(1 - wear + wear * 1.6 * n, 0, 1)
+    return a
+
+def paint(col, shapes, wear=0.25):
+    im, d = canvas()
+    for kind, box in shapes:
+        (d.rectangle if kind == 'r' else d.polygon if kind == 'p' else d.ellipse)(S(*box) if kind != 'p' else [tuple(S(*q)) for q in box], fill=col + (235,))
+    return finish(im, wear)
+
+def zigzag(col):
+    im, d = canvas(); pts = [(x, 4 if (x // 8) % 2 == 0 else 10) for x in range(0, TP + 1, 8)]
+    d.line([tuple(S(*q)) for q in pts], fill=col + (235,), width=2 * SS); return finish(im)
+
+def hatching(col):
+    im, d = canvas()
+    for k in range(-TP, TP * 2, 11): d.line(S(k, TP, k + TP, 0), fill=col + (230,), width=3 * SS)
+    return finish(im)
+
+def box_junction():
+    im, d = canvas()
+    for k in range(-TP, TP * 2, 16):
+        d.line(S(k, 0, k + TP, TP), fill=PY + (230,), width=2 * SS); d.line(S(k, TP, k + TP, 0), fill=PY + (230,), width=2 * SS)
+    return finish(im)
+
+def arrow(turn=0):
+    im, d = canvas(); c = PW + (235,)
+    if turn == 0:
+        d.rectangle(S(2, 14, 20, 18), fill=c); d.polygon([tuple(S(*q)) for q in ((20, 8), (30, 16), (20, 24))], fill=c)
+    else:   # turn left (up)
+        d.rectangle(S(2, 18, 16, 22), fill=c); d.rectangle(S(12, 10, 16, 22), fill=c)
+        d.polygon([tuple(S(*q)) for q in ((7, 10), (14, 1), (21, 10))], fill=c)
+    return finish(im)
+
+def manhole():
+    im, d = canvas(); d.ellipse(S(5, 5, 27, 27), fill=(52, 50, 48, 255), outline=(30, 30, 30, 255), width=SS)
+    for k in range(8, 26, 3): d.line(S(8, k, 24, k), fill=(70, 68, 64, 255), width=SS)
+    return finish(im, 0, 0.3)
+
+def drain():
+    im, d = canvas(); d.rectangle(S(6, 22, 26, 31), fill=(34, 34, 34, 255), outline=(80, 78, 74, 255), width=SS)
+    for k in range(9, 25, 3): d.line(S(k, 23, k, 30), fill=(70, 68, 64, 255), width=SS)
+    return finish(im, 0, 0.3)
+
+def blob(col, alpha, size, n, blur, seed_spread=1.0):
+    im, d = canvas()
+    for _ in range(n):
+        r = size * (0.4 + 0.6 * R.random()); x, y = 16 + R.normal(0, 4 * seed_spread), 16 + R.normal(0, 4 * seed_spread)
+        d.ellipse(S(x - r, y - r, x + r, y + r), fill=col + (alpha,))
+    return finish(im, 0, blur)
+
+def puddle():
+    a = blob((60, 74, 90), 150, 7, 7, 1.2); a[..., :3] += 0.05 * R.random((TP, TP))[..., None]; return a
+def bits(cols, n, sz):
+    im, d = canvas()
+    for _ in range(n):
+        x, y = R.uniform(2, 30, 2); w, h = R.uniform(1, sz, 2); col = cols[int(R.integers(0, len(cols)))]
+        d.rectangle(S(x, y, x + w, y + h), fill=col + (int(R.integers(150, 240)),))
+    return finish(im, 0, 0.2)
+
+def tyre_marks():
+    im, d = canvas()
+    for y in (9, 21):
+        for k in range(6): d.line(S(0, y + k * 0.4, TP, y + 1 + k * 0.5), fill=(20, 20, 20, 50), width=SS)
+    return finish(im, 0, 0.6)
+
+def crack():
+    im, d = canvas(); x, y, pts = 0, 16, []
+    while x <= TP: pts.append((x, y)); x += 3; y += R.uniform(-2.5, 2.5)
+    d.line([tuple(S(*q)) for q in pts], fill=(18, 18, 18, 200), width=SS); return finish(im, 0, 0.2)
+
+def smear():
+    im, d = canvas()
+    for k in range(5): d.line(S(2, 14 + k, 30, 12 + k * 1.6), fill=(110, 10, 10, 170), width=2 * SS)
+    return finish(im, 0.3, 0.6)
+
+MARKINGS = [
+    ('centre line dash', lambda: paint(PW, [('r', (10, 15, 22, 17))])),
+    ('lane line dash', lambda: paint(PW, [('r', (4, 15, 28, 17))])),
+    ('solid line, middle', lambda: paint(PW, [('r', (0, 15, 32, 17))])),
+    ('edge line, top', lambda: paint(PW, [('r', (0, 3, 32, 5))])),
+    ('double white, middle', lambda: paint(PW, [('r', (0, 12, 32, 14)), ('r', (0, 18, 32, 20))])),
+    ('double yellow, top', lambda: paint(PY, [('r', (0, 3, 32, 5)), ('r', (0, 7, 32, 9))])),
+    ('single yellow, top', lambda: paint(PY, [('r', (0, 3, 32, 5))])),
+    ('give way line (across road)', lambda: paint(PW, [('r', (13, 2, 19, 12)), ('r', (13, 20, 19, 30))])),
+    ('stop line (across road)', lambda: paint(PW, [('r', (12, 0, 20, 32))])),
+    ('give way triangle', lambda: paint(PW, [('p', ((4, 6), (4, 26), (28, 16)))])),
+    ('zebra stripe', lambda: paint(PW, [('r', (0, 8, 32, 24))], 0.2)),
+    ('zigzag, white', lambda: zigzag(PW)),
+    ('zigzag, yellow', lambda: zigzag(PY)),
+    ('hatching', lambda: hatching(PW)),
+    ('yellow box junction', box_junction),
+    ('arrow ahead', lambda: arrow(0)),
+    ('arrow turn', lambda: arrow(1)),
+    ('parking bay line', lambda: paint(PW, [('r', (15, 0, 17, 32))])),
+    ('bus lane line, top', lambda: paint(PW, [('r', (0, 2, 32, 7))])),
+    ('short dashes, middle', lambda: paint(PW, [('r', (2, 15, 10, 17)), ('r', (18, 15, 26, 17))])),
+    ('manhole cover', manhole),
+    ('drain grate, bottom edge', drain),
+    ('puddle', puddle),
+    ('oil stain', lambda: blob((14, 12, 10), 140, 6, 6, 1.5)),
+    ('crack', crack),
+    ('tyre marks', tyre_marks),
+    ('litter', lambda: bits([(220, 220, 210), (200, 60, 50), (60, 90, 170), (230, 200, 60)], 9, 4)),
+    ('leaves', lambda: bits([(120, 90, 30), (150, 110, 40), (90, 70, 30)], 22, 2.5)),
+    ('broken glass', lambda: bits([(200, 230, 240), (170, 210, 225)], 26, 1.6)),
+    ('blood pool', lambda: blob((90, 6, 6), 210, 7, 6, 0.8)),
+    ('blood smear', smear),
+    ('rubble', lambda: bits([(120, 70, 50), (100, 96, 90), (140, 130, 120)], 18, 4)),
+]
+
 def main():
-    atlas = np.zeros((512, 1024, 4), np.float32)
+    atlas = np.zeros((1024, 1024, 4), np.float32)
     names = {}
     def put(i, t, wrap):
         if t.shape[2] == 3: t = np.concatenate([t, np.ones((TP, TP, 1), np.float32)], 2)
         p = np.pad(np.clip(t, 0, 1), ((G, G), (G, G), (0, 0)), mode='wrap' if wrap else 'edge')
         x, y = (i % COLS) * STRIDE, (i // COLS) * STRIDE
         atlas[y:y + STRIDE, x:x + STRIDE] = p
+    assert len(FLOORS) <= 56 and len(SOLIDS) <= 56 and len(MARKINGS) <= 280
     for f, (n, fn) in enumerate(FLOORS):
         for v in range(8):
             put(f * 8 + v, tint(fn(v), v) if f else fn(v), True); names[f * 8 + v] = 'floor: ' + n
     for k, (n, src) in enumerate(SOLIDS):
-        i = 192 + k
+        i = 448 + k
         t = src(0) if callable(src) else oldcell(*src)
         put(i, t, callable(src)); names[i] = n
-    Image.fromarray((atlas * 255).astype(np.uint8)).save(os.path.join(ROOT, 'assets', 'tiles.png'))
-    # Tiled tileset to match (margin/spacing skip the gutters)
+    for k, (n, fn) in enumerate(MARKINGS):
+        a = fn(); a[..., 3] = np.clip(a[..., 3], 0, 1)
+        # gutter must stay see-through at the edges a marking doesn't reach, so pad with zeros except where it touches
+        p = np.pad(a, ((G, G), (G, G), (0, 0)), mode='edge')
+        i = 504 + k; x, y = (i % COLS) * STRIDE, (i // COLS) * STRIDE
+        atlas[y:y + STRIDE, x:x + STRIDE] = p; names[i] = 'mark: ' + n
+    Image.fromarray((np.clip(atlas, 0, 1) * 255).astype(np.uint8)).save(os.path.join(ROOT, 'assets', 'tiles.png'))
     tiles = '\n'.join(' <tile id="%d" type="%s"/>' % (i, n) for i, n in sorted(names.items()))
     open(os.path.join(ROOT, 'levels', 'dead-tide.tsx'), 'w').write(
         '<?xml version="1.0" encoding="UTF-8"?>\n'
-        '<tileset version="1.10" tiledversion="1.11.0" name="dead-tide" tilewidth="32" tileheight="32" spacing="4" margin="2" tilecount="392" columns="28">\n'
-        ' <image source="../assets/tiles.png" width="1024" height="512"/>\n' + tiles + '\n</tileset>\n')
-    print('tiles: %d floor types x 8 variants, %d solids -> assets/tiles.png, levels/dead-tide.tsx' % (len(FLOORS), len(SOLIDS)))
+        '<tileset version="1.10" tiledversion="1.11.0" name="dead-tide" tilewidth="32" tileheight="32" spacing="4" margin="2" tilecount="784" columns="28">\n'
+        ' <transformations hflip="1" vflip="1" rotate="1" preferuntransformed="1"/>\n'
+        ' <image source="../assets/tiles.png" width="1024" height="1024"/>\n' + tiles + '\n</tileset>\n')
+    print('tiles: %d floor types x 8, %d solids, %d markings -> assets/tiles.png, levels/dead-tide.tsx' % (len(FLOORS), len(SOLIDS), len(MARKINGS)))
 
 if __name__ == '__main__':
     main()
