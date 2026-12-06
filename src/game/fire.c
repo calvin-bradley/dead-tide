@@ -116,7 +116,9 @@ static void fire(Player *P){
     P->cd=ROF(P->weapon);
 }
 
+static int aiWaitT;
 static void resetActors(void){
+    aiWaitT=0;
     rs=0x9E3779B9u; simT=0; frameNo=0;
     memset(fires,0,sizeof fires); memset(fuses,0,sizeof fuses); memset(fx,0,sizeof fx); memset(xhits,0,sizeof xhits); memset(deco,0,sizeof deco); shake=0;
     if(mapDirty){ memcpy(tmap,tmap0,sizeof tmap); buildSegments(); aoDirty=true; static Vector2 tmp[6000];
@@ -209,7 +211,8 @@ static void updatePlayer(int idx,float scale,Vector2 mouseWorld){
                     Vector2 s=aiTargets[0]; bfs(distA,&s,1); P->retarget=60*14; }
                 P->retarget--; Vector2 d; Vector2 dv={aiTargets[0].x-P->p.x,aiTargets[0].y-P->p.y};
                 int pd=distB[(int)(pl[1].p.y/TS)][(int)(pl[1].p.x/TS)]; bool wait = pl[1].ai && pd!=65535 && pd>7;
-                if(lenv(dv)<20){ if(replayMode&&routeN>0) routeIdx=(routeIdx+1)%routeN; else P->retarget=0; } else if(wait){} else if(stepField(distA,P->p,&d)) mv=v2(d.x*0.8f,d.y*0.8f); else P->retarget=0;
+                if(levelMode){ if(wait){ if(++aiWaitT>240) wait=false; if(aiWaitT>360) aiWaitT=0; } else aiWaitT=0; }   // levels: don't wait forever
+                if(lenv(dv)<20){ if(replayMode&&routeN>0){ routeIdx=(routeIdx+1)%routeN; if(getenv("ROUTEDBG")) printf("route stop %d reached at frame %d\n",routeIdx,frameNo); } else P->retarget=0; } else if(wait){} else if(stepField(distA,P->p,&d)) mv=v2(d.x*0.8f,d.y*0.8f); else P->retarget=0;
             } else {
                 if(frameNo%20==0){ Vector2 s=pl[0].p; bfs(distB,&s,1); }
                 Vector2 dv={pl[0].p.x-P->p.x,pl[0].p.y-P->p.y}; Vector2 d;
@@ -240,7 +243,7 @@ static void updatePlayer(int idx,float scale,Vector2 mouseWorld){
                 if(got>best+4||(k==0&&got>0)){ best=got; bd=dd; } }
             d=bd;
             P->vaultFrom=P->p; P->vaultTo=v2(P->p.x+d.x*best,P->p.y+d.y*best); P->vaultDur=P->vaultT=18; P->jumpCD=34; }
-    if(P->ai&&levelMode&&!replayMode){ if(lenv(mv)>0.3f){ float dx=P->p.x-P->aiPrev.x, dy=P->p.y-P->aiPrev.y; if(dx*dx+dy*dy<0.02f) P->stuckT++; else if(P->stuckT<40) P->stuckT=0; }
+    if(P->ai&&levelMode){ if(lenv(mv)>0.3f){ float dx=P->p.x-P->aiPrev.x, dy=P->p.y-P->aiPrev.y; if(dx*dx+dy*dy<0.02f) P->stuckT++; else if(P->stuckT<40) P->stuckT=0; }
         P->aiPrev=P->p; if(P->stuckT>40){ float s=(P->stuckT/60)%2?1:-1; mv=v2(-mv.y*s+mv.x*0.3f,mv.x*s+mv.y*0.3f); if(++P->stuckT>100) P->stuckT=0; } }
     Vector2 before=P->p; movePlayer(P,mv,T.player_speed*scale);
     Vector2 dv={P->p.x-before.x,P->p.y-before.y}; float sp=lenv(dv); P->moving=sp>0.2f;

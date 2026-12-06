@@ -27,5 +27,5 @@ static void menuLabel(int i,char *buf,int n){
     case MI_LASER: snprintf(buf,n,"Laser sights: %s",onoff(S.lasers)); break; case MI_HPBAR: snprintf(buf,n,"Health bars: %s",onoff(S.hpBars)); break;
     case MI_FAST: snprintf(buf,n,"Fast final pass: %s",onoff(S.fastFinal)); break;
     case MI_VSYNC: snprintf(buf,n,"Vsync: %s",onoff(S.vsync)); break; case MI_STATS: snprintf(buf,n,"Stats overlay: %s",onoff(S.stats)); break; case MI_AO: snprintf(buf,n,"Wall shadows: %s",onoff(S.ao)); break;
-    case MI_BENCH: snprintf(buf,n,levelMode?"Run benchmark on this level (about 2 min)":"Run benchmark (about 6 min)"); break; case MI_STRESS: snprintf(buf,n,levelMode?"Stress test: start without a level":"Run stress test (%.0f min)",stressMins); break; case MI_QUIT: snprintf(buf,n,"Quit"); break; }
+    case MI_BENCH: snprintf(buf,n,"Run benchmark (about 10 min)"); break; case MI_STRESS: snprintf(buf,n,levelMode?"Stress test: start without a level":"Run stress test (%.0f min)",stressMins); break; case MI_QUIT: snprintf(buf,n,"Quit"); break; }
 }

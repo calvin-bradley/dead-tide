@@ -45,7 +45,8 @@ int main(int argc,char **argv){
     makeTargets(); for(int cy=0;cy<DCY;cy++) for(int cx=0;cx<DCX;cx++){ rtDec[cy][cx]=LoadRenderTexture((int)(DCH*DS),(int)(DCH*DS)); SetTextureFilter(rtDec[cy][cx].texture,TEXTURE_FILTER_BILINEAR); BeginTextureMode(rtDec[cy][cx]); ClearBackground(BLANK); EndTextureMode(); }
     tuneInit(); T=TUNE_DEF;   // route is built on the defaults, then the file values take over
     if(stressExit) levelArg=NULL;   // the stress test always uses the Light Lab map; the benchmark runs on a level if given one
-    initWorld(); memcpy(tmap0,tmap,sizeof tmap); resetActors(); if(!levelMode) buildRoute(); T=tuneFile; resetActors();
+    { const char *e=getenv("BENCH_FRAMES_TEST"); if(e&&atoi(e)>200) benchFramesN=atoi(e); }
+    initWorld(); memcpy(tmap0,tmap,sizeof tmap); resetActors(); if(!levelMode) buildRoute(); else useLevelRoute(); T=tuneFile; resetActors(); curMap=levelMode?levelArg:NULL;
     if(benchArg){ benchExit=true; startBench(); }
     else if(stressExit) startStress();
 
@@ -139,11 +140,15 @@ int main(int argc,char **argv){
         }
         if(benchOn){ char b[200]; snprintf(b,sizeof b,"BENCHMARK %d/%d: %s",benchStage+1,NST,ST[benchStage].name);
             int w=MeasureText(b,fs+2); DrawRectangle(sw/2-w/2-pad,sh-fs*3,w+pad*2,fs+pad,(Color){0,0,0,180}); DrawText(b,sw/2-w/2,sh-fs*3+pad/2,fs+2,(Color){255,220,90,255}); }
-        if(showBench){ int w=fs*30, h=(NST+5)*fs+pad*2, x=sw/2-w/2, y=sh/2-h/2; DrawRectangle(x,y,w,h,(Color){5,6,10,235}); DrawRectangleLines(x,y,w,h,(Color){224,180,35,255});
-            DrawText(levelMode?"Benchmark results (also saved to bench_level.txt)":"Benchmark results (also saved to bench.txt)",x+pad,y+pad,fs,(Color){224,180,35,255});
-            if(benchVerdict[0]) DrawText(benchVerdict,x+pad,y+pad+(NST+2)*fs+fs/2,fs-6,strstr(benchVerdict,"SLOWER")?(Color){255,90,90,255}:(Color){120,255,140,255});
-            for(int i=0;i<NST;i++){ char b2[160]; if(!SR[i].frames) continue; snprintf(b2,sizeof b2,"%-40s %6.1f fps  1%% low %5.1f   %s",ST[i].name,SR[i].fps,SR[i].low,
-                strstr(ST[i].name,"different")?"":(SR[i].print==SR[0].print?"same run":"DIFFERENT RUN")); DrawText(b2,x+pad,y+pad+(i+2)*fs,fs-6,RAYWHITE); }
+        if(showBench){ int lf=fs-8; if(lf<10) lf=10; int w=fs*34, h=(NST+8)*lf+pad*3, x=sw/2-w/2, y=sh/2-h/2; DrawRectangle(x,y,w,h,(Color){5,6,10,235}); DrawRectangleLines(x,y,w,h,(Color){224,180,35,255});
+            DrawText("Benchmark results (also saved to bench.txt)",x+pad,y+pad,fs,(Color){224,180,35,255});
+            int yy=y+pad+fs+lf/2;
+            for(int i=0;i<NST;i++){ char b2[160]; if(!SR[i].frames) continue; int base=stageBase(i);
+                if(i>0&&!sameMap(ST[i].map,ST[i-1].map)) yy+=lf/2;
+                snprintf(b2,sizeof b2,"%-40s %6.1f fps  1%% low %5.1f   %s",ST[i].name,SR[i].fps,SR[i].low,
+                    strstr(ST[i].name,"different")?"":i==base?"":(SR[i].print==SR[base].print?"same run":"DIFFERENT RUN"));
+                DrawText(b2,x+pad,yy,lf,RAYWHITE); yy+=lf; }
+            yy+=lf/2; for(int i=0;i<nVerdict;i++){ DrawText(benchVerdict[i],x+pad,yy,lf,strstr(benchVerdict[i],"SLOWER")?(Color){255,90,90,255}:(Color){120,255,140,255}); yy+=lf; }
             DrawText("Press A to close",x+pad,y+h-fs-pad/2,fs-6,(Color){170,170,170,255}); }
         if(menuOpen){ int w=fs*16, h=(MI_COUNT+2)*(fs+6)+pad, x=sw-w-pad, y=pad; DrawRectangle(x,y,w,h,(Color){5,6,10,225}); DrawRectangleLines(x,y,w,h,(Color){224,180,35,255});
             DrawText("LIGHT LAB OPTIONS",x+pad,y+pad/2,fs,(Color){224,180,35,255});

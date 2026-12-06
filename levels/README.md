@@ -68,6 +68,7 @@ Place with the point tool (I) or rectangle tool (R), then set **Class** in the P
 | `door` | rectangle over the doorway | kind: `swing` (a real leaf: walk into it and it swings away from you, barging it staggers zombies, it drifts shut and pushes whoever's in the way), `use` (A / E opens it away from you and shuts it; zombies bash it down), `slide` (A / E slides it into the wall) or `auto` (glass shop doors that part when anyone comes near, zombies too; shoot them out). locked + key: needs that key, or a crowbar held a few seconds. opens: `both`, or `up` / `down` / `left` / `right` for a one-way door (swing and use doors): from the other side it stays shut like a wall |
 | `window` | rectangle over the gap | white frame and sill, glass: light and sight pass, people don't. A / E smashes it (so do bullets, zombies, explosions), then the jump button (B / Space) vaults through. Zombies climb in on their own |
 | `garage` | rectangle over the doorway | kind: `roller` or `upandover`; A / E opens it slowly and noisily; locked + key work like doors |
+| `route` | point | order: 1, 2, 3... The benchmark's path: in a benchmark run the CPU players visit these in order (through whatever doors and windows lie between), then loop. Normal play ignores them |
 | `pickup` | point | item: `crowbar`, or a key name (e.g. `red` opens anything with key `red`) |
 
 Doors, windows and garages can go straight on top of wall tiles: the game cuts the gap for you. Draw them

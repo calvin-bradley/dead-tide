@@ -6,36 +6,37 @@ static const char *glRenderer(void){ typedef const unsigned char *(*F)(unsigned 
 // Every stage resets the world and draws exactly BENCH_FRAMES frames, one game step per frame, so every stage
 // shows the same frames in the same order whatever the frame rate. The players walk a fixed route.
 // A fingerprint of the world at the end of each stage proves the run really was the same.
-typedef struct { const char *name; int res, zombies; bool shadows, los, bloom, normals; int lmode; bool half, batch, fire; bool classic; bool noAO, pointTiles, noOutline; } Stage;
+typedef struct { const char *name; int res, zombies; bool shadows, los, bloom, normals; int lmode; bool half, batch, fire; bool classic; bool noAO, pointTiles, noOutline; const char *map; } Stage;
+// One run covers everything: the Light Lab (settings, one at a time) then real levels, where the CPU players
+// follow the level's benchmark route (Tiled 'route' points) through its doors and windows.
+// Each map's first stage is its reference ("same as" checks and the history line); its last is a repeat.
 static const Stage STAGES[]={
-    {"A  960x540 / 320 light (default)",     1, 300,true, true, true, true, 0,true, true,true},
-    {"   1280x720 / 320 light",              2, 300,true, true, true, true, 0,true, true,true},
-    {"   1280x720 / 640 light",              2, 300,true, true, true, true, 0,false,true,true},
-    {"   960x540 / 640 light",               1, 300,true, true, true, true, 0,false,true,true},
-    {"   640x360 / 640 light",               0, 300,true, true, true, true, 0,false,true,true},
-    {"   default, old final pass (v0.5)",    1, 300,true, true, true, true, 0,true, true,true, true},
-    {"   default, no shadows",               1, 300,false,true, true, true, 0,true, true,true},
-    {"   default, no line of sight",         1, 300,true, false,true, true, 0,true, true,true},
-    {"   default, no bloom",                 1, 300,true, true, false,true, 0,true, true,true},
-    {"   default, no normal-lit sprites",    1, 300,true, true, true, false,0,true, true,true},
-    {"   default, no fires (different run)", 1, 300,true, true, true, true, 0,true, true,false},
-    {"   default, 600 zombies (different run)",1,600,true,true, true, true, 0,true, true,true},
-    {"   default, no wall shadows",          1, 300,true, true, true, true, 0,true, true,true, false,true},
-    {"   default, tiles not smoothed",       1, 300,true, true, true, true, 0,true, true,true, false,false,true},
-    {"   default, no wall outlines",         1, 300,true, true, true, true, 0,true, true,true, false,false,false,true},
-    {"A  960x540 / 320 light (repeat)",      1, 300,true, true, true, true, 0,true, true,true},
+    {"A  lab, 960x540 / 320 light (default)",   1, 300,true, true, true, true, 0,true, true,true},
+    {"   lab, 1280x720",                        2, 300,true, true, true, true, 0,true, true,true},
+    {"   lab, 640x360",                         0, 300,true, true, true, true, 0,true, true,true},
+    {"   lab, no shadows",                      1, 300,false,true, true, true, 0,true, true,true},
+    {"   lab, no line of sight",                1, 300,true, false,true, true, 0,true, true,true},
+    {"   lab, no bloom",                        1, 300,true, true, false,true, 0,true, true,true},
+    {"   lab, no normal-lit sprites",           1, 300,true, true, true, false,0,true, true,true},
+    {"   lab, no wall shadows",                 1, 300,true, true, true, true, 0,true, true,true, false,true},
+    {"   lab, tiles not smoothed",              1, 300,true, true, true, true, 0,true, true,true, false,false,true},
+    {"   lab, no wall outlines",                1, 300,true, true, true, true, 0,true, true,true, false,false,false,true},
+    {"   lab, no fires (different run)",        1, 300,true, true, true, true, 0,true, true,false},
+    {"   lab, 600 zombies (different run)",     1, 600,true, true, true, true, 0,true, true,true},
+    {"A  lab, default (repeat)",                1, 300,true, true, true, true, 0,true, true,true},
+    {"H  houses, 960x540 (default)",            1, 0,  true, true, true, true, 0,true, true,false, false,false,false,false,"houses"},
+    {"   houses, 1280x720",                     2, 0,  true, true, true, true, 0,true, true,false, false,false,false,false,"houses"},
+    {"   houses, 640x360",                      0, 0,  true, true, true, true, 0,true, true,false, false,false,false,false,"houses"},
+    {"H  houses, default (repeat)",             1, 0,  true, true, true, true, 0,true, true,false, false,false,false,false,"houses"},
+    {"S  street, 960x540 (default)",            1, 0,  true, true, true, true, 0,true, true,false, false,false,false,false,"street"},
+    {"S  street, default (repeat)",             1, 0,  true, true, true, true, 0,true, true,false, false,false,false,false,"street"},
 };
 #define NSTAGES ((int)(sizeof(STAGES)/sizeof(STAGES[0])))
-// Started on a level (--bench --level houses, or the menu while playing one): the same replay on the real map,
-// CPU players heading for the exit through doors and windows, the level's own zombies.
-static const Stage LSTAGES[]={
-    {"L  level, 960x540 / 320 light (default)", 1, 0,true, true, true, true, 0,true, true,true},
-    {"   level, 1280x720 / 320 light",          2, 0,true, true, true, true, 0,true, true,true},
-    {"   level, 640x360 / 320 light",           0, 0,true, true, true, true, 0,true, true,true},
-    {"L  level, default (repeat)",              1, 0,true, true, true, true, 0,true, true,true},
-};
 static const Stage *ST=STAGES; static int NST=NSTAGES;
-#define BENCH_FRAMES 1620   /* 27 s of game time */
+static bool sameMap(const char *a,const char *b){ return (!a&&!b)||(a&&b&&!strcmp(a,b)); }
+static int stageBase(int i){ int b=i; while(b>0&&sameMap(ST[b-1].map,ST[i].map)) b--; return b; }   // first stage on this map
+static int benchFramesN=1620;   /* 27 s of game time (BENCH_FRAMES_TEST env shortens it for testing) */
+#define BENCH_FRAMES benchFramesN
 #define BENCH_WARM 120      /* first 2 s not counted */
 #define PROBE_EVERY 30
 typedef struct { double fps, ms, low, sim, build, swap, gl, gs, gb, gf; float t0, t1; unsigned int print; int frames, probes; } StageRes;
@@ -52,7 +53,20 @@ static unsigned int worldPrint(void){   // FNV hash of everything the game decid
     for(int y=0;y<MH;y++) for(int x=0;x<MW;x++) HV(tmap[y][x])
     return h;
 }
-static void applyStage(int i){ S.ao=!ST[i].noAO; SetTextureFilter(texTiles,ST[i].pointTiles?TEXTURE_FILTER_POINT:TEXTURE_FILTER_BILINEAR); benchNoOutline=ST[i].noOutline; const Stage *s=&ST[i]; int old=S.resIdx; bool oh=S.halfLight; S.resIdx=s->res; nz=s->zombies; S.shadows=s->shadows; S.los=s->los; S.bloom=s->bloom; S.normals=s->normals; S.lightsMode=s->lmode; S.halfLight=s->half; S.batch=s->batch; benchFire=s->fire; S.fastFinal=!s->classic; if(old!=S.resIdx||oh!=S.halfLight) makeTargets(); T=TUNE_DEF; resetActors(); routeIdx=0; vrs=0x1234567u;
+static void buildRoute(void);
+// Switch to another map (NULL = the Light Lab) and set it up as at the start of play.
+static const char *curMap=NULL, *preMap=NULL;
+static void useLevelRoute(void){ if(levelMode){ routeN=nLvRoute; for(int i=0;i<nLvRoute;i++) route[i]=lvRoute[i]; } }
+static void loadMap(const char *lvl){
+    if(sameMap(lvl,curMap)) return;
+    for(int i=0;i<nStatic;i++){ free(lights[i].poly); lights[i].poly=NULL; }
+    doorsClear(); memset(ovl,0,sizeof ovl); memset(ovlT,0,sizeof ovlT); memset(ovl0,0,sizeof ovl0); memset(ovlT0,0,sizeof ovlT0);
+    levelMode=false; levelArg=lvl; mapDirty=false; memset(deco,0,sizeof deco);
+    initWorld(); memcpy(tmap0,tmap,sizeof tmap); aoDirty=true;
+    Tune keep=T; T=TUNE_DEF; resetActors(); if(!levelMode) buildRoute(); else useLevelRoute(); T=keep; resetActors();
+    curMap=lvl; printf("Map: now %s\n",lvl?lvl:"Light Lab");
+}
+static void applyStage(int i){ loadMap(ST[i].map); S.ao=!ST[i].noAO; SetTextureFilter(texTiles,ST[i].pointTiles?TEXTURE_FILTER_POINT:TEXTURE_FILTER_BILINEAR); benchNoOutline=ST[i].noOutline; const Stage *s=&ST[i]; int old=S.resIdx; bool oh=S.halfLight; S.resIdx=s->res; nz=s->zombies; S.shadows=s->shadows; S.los=s->los; S.bloom=s->bloom; S.normals=s->normals; S.lightsMode=s->lmode; S.halfLight=s->half; S.batch=s->batch; benchFire=s->fire; S.fastFinal=!s->classic; if(old!=S.resIdx||oh!=S.halfLight) makeTargets(); T=TUNE_DEF; resetActors(); routeIdx=0; vrs=0x1234567u;
     bSum=bSim=bBuild=bSwap=bGL=bGS=bGB=bGF=0; bFrames=bProbes=0; nbw=0; }
 static int cmpd(const void *a,const void *b){ float x=*(const float*)a,y=*(const float*)b; return (x<y)-(x>y); }
 static float readTemp(void){ FILE *f=fopen("/sys/class/thermal/thermal_zone0/temp","r"); if(!f) return -1; int v=0; int ok=fscanf(f,"%d",&v); fclose(f); return ok==1? v/1000.0f : -1; }
@@ -60,7 +74,8 @@ static float readTemp(void){ FILE *f=fopen("/sys/class/thermal/thermal_zone0/tem
 static int benchCools=0; static float benchCoolTotal=0;
 static bool benchCooling=false; static float benchCoolT, benchBaseTemp, stageStartTemp, benchTempNow;
 static void finishBench(void);
-static void startBench(void){ ST= levelMode? LSTAGES: STAGES; NST= levelMode? (int)(sizeof(LSTAGES)/sizeof(LSTAGES[0])): NSTAGES; memset(SR,0,sizeof SR); benchCools=0; benchCoolTotal=0; preBench=S; preNz=nz; benchOn=true; benchStage=0; forceAI=true; menuOpen=false; SDL_GL_SetSwapInterval(0); benchBaseTemp=readTemp(); stageStartTemp=benchBaseTemp; benchCooling=false; applyStage(0); }
+static bool stageWanted(int i){ const char *o=getenv("BENCH_ONLY"); return !o||strstr(ST[i].name,o); }   // testing: only stages whose name contains this
+static void startBench(void){ preMap=curMap; memset(SR,0,sizeof SR); benchCools=0; benchCoolTotal=0; preBench=S; preNz=nz; benchOn=true; benchStage=0; while(benchStage<NST-1&&!stageWanted(benchStage)) benchStage++; forceAI=true; menuOpen=false; SDL_GL_SetSwapInterval(0); benchBaseTemp=readTemp(); stageStartTemp=benchBaseTemp; benchCooling=false; applyStage(benchStage); }
 // Rest only if the chip is more than 3C warmer than when the benchmark started (black screen, vsync on, max COOL_MAX s).
 static void coolTick(float dt){
     static float rt=0; benchCoolT+=dt; rt+=dt; if(rt>=0.5f){ rt=0; benchTempNow=readTemp(); }
@@ -82,54 +97,56 @@ static void benchTick(FrameT *t){
         r->t0=stageStartTemp; r->t1=readTemp(); r->print=worldPrint();
         printf("BENCH %-40s %6.1f fps %6.2f ms low %5.1f  sim %.2f build %.2f swap %.2f | gpu light %.2f scene %.2f bloom %.2f final %.2f | %08x\n",
             ST[benchStage].name,r->fps,r->ms,r->low,r->sim,r->build,r->swap,r->gl,r->gs,r->gb,r->gf,r->print); fflush(stdout);
-        if(++benchStage>=NST) finishBench();
+        while(++benchStage<NST&&!stageWanted(benchStage)){} if(benchStage>=NST) finishBench();
         else { benchTempNow=readTemp();
             if(benchBaseTemp>0 && benchTempNow>benchBaseTemp+3.0f){ benchCooling=true; benchCoolT=0; SDL_GL_SetSwapInterval(1); }
             else { stageStartTemp=benchTempNow; applyStage(benchStage); } }
     }
 }
-// One line per finished run in bench_history.txt; compare with the last run of the same kind and flag anything
-// more than 5% slower (fps or 1% low) at the default setting.
-static char benchVerdict[160];
+// One line per map per finished run in bench_history.txt, compared with that map's last run: more than 5% slower
+// (fps or 1% low, default setting, average of the reference stage and its repeat) is flagged.
+static char benchVerdict[3][160]; static int nVerdict;
 static void benchHistory(FILE *out){
-    StageRes *a=&SR[0], *b=&SR[NST-1]; benchVerdict[0]=0; if(!a->frames||!b->frames) return;
-    double fps=(a->fps+b->fps)*0.5, low=(a->low+b->low)*0.5;
-    const char *kind= levelMode? levelName : "lab";
-    char path[1024]; snprintf(path,sizeof path,"%sbench_history.txt",GetApplicationDirectory());
-    char last[256]="", line[256]; double lf=0, ll=0; char lrev[32]="", ldate[48]="";
-    FILE *h=fopen(path,"r"); if(h){ while(fgets(line,sizeof line,h)){ char k[64],d[32],t[16],r[32]; double x,y;
-            if(sscanf(line,"%31s %15s %63s %31s %lf %lf",d,t,k,r,&x,&y)==6 && !strcmp(k,kind)){ lf=x; ll=y; snprintf(lrev,sizeof lrev,"%s",r); snprintf(ldate,sizeof ldate,"%s %s",d,t); snprintf(last,sizeof last,"%s",line); } } fclose(h); }
-    if(lf>0){ double df=(fps/lf-1)*100, dl=(low/ll-1)*100; bool bad= df<-5||dl<-5;
-        snprintf(benchVerdict,sizeof benchVerdict,"vs last run (%s, code %s): fps %+.1f%%, 1%% low %+.1f%%  %s",ldate,lrev,df,dl,bad?"SLOWER: CHECK":"ok");
-        fprintf(out,"%s\n",benchVerdict); }
-    else { snprintf(benchVerdict,sizeof benchVerdict,"first run of this kind: saved for next time"); fprintf(out,"%s\n",benchVerdict); }
-    time_t now=time(NULL); struct tm *tm=localtime(&now); char ds[32]; strftime(ds,sizeof ds,"%Y-%m-%d %H:%M",tm);
-    h=fopen(path,"a"); if(h){ fprintf(h,"%s %-12s %-10s %6.1f %6.1f   (fps, 1%% low at the default setting)\n",ds,kind,GIT_REV,fps,low); fclose(h); }
+    nVerdict=0; char path[1024]; snprintf(path,sizeof path,"%sbench_history.txt",GetApplicationDirectory());
+    for(int i=0;i<NST;i++){ if(stageBase(i)!=i) continue; int rep=i; while(rep+1<NST&&sameMap(ST[rep+1].map,ST[i].map)) rep++;
+        StageRes *a=&SR[i], *b=&SR[rep]; if(!a->frames||!b->frames||nVerdict>=3) continue;
+        double fps=(a->fps+b->fps)*0.5, low=(a->low+b->low)*0.5; const char *kind= ST[i].map? ST[i].map : "lab";
+        char line[256]; double lf=0, ll=0; char lrev[32]="", ldate[48]="";
+        FILE *h=fopen(path,"r"); if(h){ while(fgets(line,sizeof line,h)){ char k[64],d[32],t[16],r[32]; double x,y;
+                if(sscanf(line,"%31s %15s %63s %31s %lf %lf",d,t,k,r,&x,&y)==6 && !strcmp(k,kind)){ lf=x; ll=y; snprintf(lrev,sizeof lrev,"%s",r); snprintf(ldate,sizeof ldate,"%s %s",d,t); } } fclose(h); }
+        char *v=benchVerdict[nVerdict++];
+        if(lf>0){ double df=(fps/lf-1)*100, dl=(low/ll-1)*100; snprintf(v,160,"%-7s %5.1f fps, 1%% low %5.1f   vs last run (%s, code %s): %+.1f%% / %+.1f%%  %s",
+                    kind,fps,low,ldate,lrev,df,dl,(df<-5||dl<-5)?"SLOWER: CHECK":"ok"); }
+        else snprintf(v,160,"%-7s %5.1f fps, 1%% low %5.1f   (first run on this map: saved for next time)",kind,fps,low);
+        fprintf(out,"%s\n",v);
+        time_t now=time(NULL); struct tm *tm=localtime(&now); char ds[32]; strftime(ds,sizeof ds,"%Y-%m-%d %H:%M",tm);
+        h=fopen(path,"a"); if(h){ fprintf(h,"%s %-12s %-10s %6.1f %6.1f   (fps, 1%% low at the default setting)\n",ds,kind,GIT_REV,fps,low); fclose(h); } }
 }
 static void finishBench(void){
-    benchOn=false; benchCooling=false; showBench=true; S=preBench; benchNoOutline=false; SetTextureFilter(texTiles,TEXTURE_FILTER_BILINEAR); nz=preNz; makeTargets(); SDL_GL_SetSwapInterval(S.vsync?1:0); forceAI=false;
-    char path[1024]; snprintf(path,sizeof path,"%s%s",GetApplicationDirectory(),levelMode?"bench_level.txt":"bench.txt"); FILE *f=fopen(path,"w"); if(!f) return;
-    if(benchStage<NST) fprintf(f,"(stopped early)\n");
-    fprintf(f,"DEAD TIDE benchmark (%s), code %s\nGL: %s\n",levelMode?levelName:"Light Lab map",GIT_REV,glRenderer());
-    if(levelMode) fprintf(f,"Frame-locked replay on the level: every stage draws the same %d frames (%d counted, first %d are warm-up), one game step\n"
-              "per frame, CPU players heading for the exit through the doors and windows, the level's own zombies. Vsync off.\n",BENCH_FRAMES,BENCH_FRAMES-BENCH_WARM,BENCH_WARM);
-    else fprintf(f,"Frame-locked replay: every stage draws the same %d frames (%d counted, first %d are warm-up), one game step per frame,\n"
-              "players on a fixed %d-stop route, nearest barrels set off at frames 180 and 900. Vsync off.\n",BENCH_FRAMES,BENCH_FRAMES-BENCH_WARM,BENCH_WARM,routeN);
-    if(benchBaseTemp>0) fprintf(f,"Cooldown only when needed (more than 3C above the starting %.1fC, max %.0fs): %d cooldowns, %.0fs total.\n",benchBaseTemp,COOL_MAX,benchCools,benchCoolTotal);
-    else fprintf(f,"No cooldowns (temperature not readable).\n");
-    fprintf(f,"\n%-40s %6s %7s %6s | %5s %6s %5s | %13s %6s %6s %6s | %-9s %s\n","Stage","fps","ms","1%low","sim","build","swap","GPU: light+LOS","scene","bloom","final","temp","run");
-    for(int i=0;i<NST;i++){ StageRes *r=&SR[i]; if(!r->frames) continue;
-        bool shouldMatch = strstr(ST[i].name,"different run")==NULL;
-        const char *same = !shouldMatch ? "differs (expected)" : (r->print==SR[0].print ? "same as A" : "DIFFERENT");
-        char tmp[24]=""; if(r->t1>0) snprintf(tmp,sizeof tmp,"%2.0f->%2.0fC",r->t0,r->t1);
-        fprintf(f,"%-40s %6.1f %7.2f %6.1f | %5.2f %6.2f %5.2f | %13.2f %6.2f %6.2f %6.2f | %-9s %s\n",ST[i].name,r->fps,r->ms,r->low,r->sim,r->build,r->swap,r->gl,r->gs,r->gb,r->gf,tmp,same); }
-    if(SR[0].frames&&SR[NST-1].frames) fprintf(f,"\nRepeatability: A vs A repeat = %+.1f%% fps, %+.1f%% 1%% low. Treat smaller differences than this as noise.\n",
-        (SR[NST-1].fps/SR[0].fps-1)*100,(SR[NST-1].low/SR[0].low-1)*100);
-    benchHistory(f);
-    fprintf(f,"\nColumns (ms): sim = game logic; build = CPU time preparing the frame (can include waiting on the GPU);\n"
-              "swap = time inside the buffer swap. GPU columns come from 1 in %d frames where the GPU is made to finish\n"
-              "after each pass (those frames aren't in the fps figures): light+LOS buffers, main scene, bloom, final upscale + HUD.\n",PROBE_EVERY);
-    fclose(f); printf("Wrote %s\n",path);
+    benchOn=false; benchCooling=false; showBench=true; S=preBench; nz=preNz; benchNoOutline=false; SetTextureFilter(texTiles,TEXTURE_FILTER_BILINEAR);
+    makeTargets(); SDL_GL_SetSwapInterval(S.vsync?1:0); forceAI=false;
+    char path[1024]; snprintf(path,sizeof path,"%sbench.txt",GetApplicationDirectory()); FILE *f=fopen(path,"w");
+    if(f){
+        if(benchStage<NST) fprintf(f,"(stopped early)\n");
+        fprintf(f,"DEAD TIDE benchmark, code %s\nGL: %s\n",GIT_REV,glRenderer());
+        fprintf(f,"Frame-locked replay: every stage draws the same %d frames (%d counted, first %d are warm-up), one game step per frame.\n"
+                  "Light Lab: players on a fixed route, nearest barrels set off at frames 180 and 900. Levels: the CPU players follow the\n"
+                  "level's benchmark route through its doors and windows, with the level's own zombies. Vsync off.\n",BENCH_FRAMES,BENCH_FRAMES-BENCH_WARM,BENCH_WARM);
+        if(benchBaseTemp>0) fprintf(f,"Cooldown only when needed (more than 3C above the starting %.1fC, max %.0fs): %d cooldowns, %.0fs total.\n",benchBaseTemp,COOL_MAX,benchCools,benchCoolTotal);
+        fprintf(f,"\n%-40s %6s %7s %6s | %5s %6s %5s | %13s %6s %6s %6s | %-9s %s\n","Stage","fps","ms","1%low","sim","build","swap","GPU: light+LOS","scene","bloom","final","temp","run");
+        for(int i=0;i<NST;i++){ StageRes *r=&SR[i]; if(!r->frames) continue;
+            if(i>0&&!sameMap(ST[i].map,ST[i-1].map)) fprintf(f,"\n");
+            int base=stageBase(i); bool shouldMatch=strstr(ST[i].name,"different run")==NULL;
+            const char *same= !shouldMatch?"differs (expected)": i==base?"reference": (r->print==SR[base].print?"same run":"DIFFERENT");
+            char tmp[24]=""; if(r->t1>0) snprintf(tmp,sizeof tmp,"%2.0f->%2.0fC",r->t0,r->t1);
+            fprintf(f,"%-40s %6.1f %7.2f %6.1f | %5.2f %6.2f %5.2f | %13.2f %6.2f %6.2f %6.2f | %-9s %s\n",ST[i].name,r->fps,r->ms,r->low,r->sim,r->build,r->swap,r->gl,r->gs,r->gb,r->gf,tmp,same); }
+        fprintf(f,"\nAt the default setting (reference and repeat averaged), against the last run on each map:\n");
+        benchHistory(f);
+        fprintf(f,"\nColumns (ms): sim = game logic; build = CPU time preparing the frame (can include waiting on the GPU);\n"
+                  "swap = time inside the buffer swap. GPU columns come from 1 in %d frames where the GPU is made to finish\n"
+                  "after each pass (those frames aren't in the fps figures): light+LOS buffers, main scene, bloom, final upscale + HUD.\n",PROBE_EVERY);
+        fclose(f); printf("Wrote %s\n",path); }
+    loadMap(preMap);
 }
 static void buildRoute(void){
     // Start in the players' room, then visit the nearest room of each other kind in turn, then come back.

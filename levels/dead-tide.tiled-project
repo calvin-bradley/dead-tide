@@ -232,6 +232,23 @@
                 "left",
                 "right"
             ]
+        },
+        {
+            "id": 14,
+            "name": "route",
+            "type": "class",
+            "useAs": [
+                "object"
+            ],
+            "color": "#ffff60ff",
+            "drawFill": true,
+            "members": [
+                {
+                    "name": "order",
+                    "type": "int",
+                    "value": 0
+                }
+            ]
         }
     ]
 }

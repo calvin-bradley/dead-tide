@@ -39,7 +39,7 @@ static float vfr(float a,float b){ vrs^=vrs<<13; vrs^=vrs>>17; vrs^=vrs<<5; retu
 static Vector2 simCam;
 static bool simSees(Vector2 p,float r){ return p.x+r>simCam.x && p.x-r<simCam.x+640 && p.y+r>simCam.y && p.y-r<simCam.y+360; }
 // Fixed benchmark route: a tour through different kinds of room.
-static Vector2 route[8]; static int routeN, routeIdx;
+static Vector2 route[48]; static int routeN, routeIdx;
 // Per-pass GPU timing on sampled frames (glFinish between passes).
 static bool probe; static double prT0, prLight, prScene, prBloom;
 typedef void (*GLFinishFn)(void); static GLFinishFn glFinishPtr;

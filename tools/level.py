@@ -47,6 +47,7 @@ DEFAULTS = {   # must match levels/dead-tide.tiled-project, because Tiled leaves
     'window': {},
     'garage': {'kind': 'roller', 'locked': False, 'key': ''},
     'pickup': {'item': 'crowbar'},
+    'route': {'order': 0},
 }
 DOOR_KIND = {'swing': 0, 'use': 1, 'slide': 5, 'sliding': 5, 'auto': 6, 'automatic': 6}
 GARAGE_KIND = {'roller': 3, 'upandover': 4, 'up-and-over': 4}
@@ -80,6 +81,7 @@ def convert(path):
     firstgid = m['tilesets'][0]['firstgid'] if m.get('tilesets') else 1
 
     marks = []
+    routes = []
     solid = [['.'] * W for _ in range(H)]
     floor = [[None] * W for _ in range(H)]
     objs, seen = [], {}
@@ -139,6 +141,8 @@ def convert(path):
                     for i2 in range(ln):   # the door replaces any wall painted under it
                         cx, cy = tx0 + (i2 if axis == 1 else 0), ty0 + (i2 if axis == 2 else 0)
                         if 0 <= cx < W and 0 <= cy < H: solid[cy][cx] = '.'
+                elif kind == 'route':
+                    routes.append((int(p.get('order', 0)), cx, cy))
                 elif kind == 'pickup':
                     objs.append('pickup %.1f %.1f %s' % (cx, cy, str(p['item']).strip().replace(' ', '_') or 'crowbar'))
                 elif kind == 'exit':
@@ -160,7 +164,7 @@ def convert(path):
             ft, fv = f if f else (3, 0)          # concrete
             row.append('%s%02x%d' % (s, ft, fv))
         lines.append(' '.join(row))
-    lines += marks + objs
+    lines += marks + objs + ['route %d %.1f %.1f' % r for r in sorted(routes)]
     os.makedirs(OUT, exist_ok=True)
     out = os.path.join(OUT, name + '.lvl')
     open(out, 'w').write('\n'.join(lines) + '\n')

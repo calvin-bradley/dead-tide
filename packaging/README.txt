@@ -2,7 +2,7 @@ DEAD TIDE: LIGHT LAB v0.6 (with stress test)
 Lighting and art tech demo for the Raspberry Pi 5 (Batocera Ports)
 
 INSTALL
-Copy DeadTideLab.sh, DeadTideLabBenchmark.sh, DeadTideLabStress.sh, their
+Copy DeadTideLab.sh, DeadTideBenchmark.sh, DeadTideLabStress.sh, their
 .keys files and the DeadTideLab folder into /userdata/roms/ports/ (replace the old version,
 the new assets folder must come with it).
 Then Start > Game Settings > Update Gamelists.
