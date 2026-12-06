@@ -5,7 +5,7 @@ typedef struct { Vector2 p; float life, maxLife, size; int kind, tx, ty, n; bool
 enum { FK_CRATE, FK_FUEL };
 static Fire fires[MAXFIRE]; static int nFiresActive;
 typedef struct { int tx,ty; float t; bool on; } Fuse; static Fuse fuses[32];
-static void doorTick(void); static void doorsReset(void); static void breakGlassAt(int tx,int ty,Vector2 at); static void doorsBlast(Vector2 p,float r);
+static void doorTick(void); static void doorsReset(void); static bool tryVault(Player *P); static void lampGlass(Vector2 p); static void breakGlassAt(int tx,int ty,Vector2 at); static void doorsBlast(Vector2 p,float r);
 static void rebuildAround(int tx,int ty){
     aoDirty=true;
     buildSegments(); static Vector2 tmp[6000]; Vector2 c=tc(tx,ty);
@@ -31,7 +31,7 @@ static void addFlash(Vector2 p,float r,Vector3 col,float inten,int life){
 static void explode(int tx,int ty){
     doorsBlast(tc(tx,ty),70);
     if(levelMode){ Vector2 c=tc(tx,ty); bool changed=false;
-        for(int i=0;i<nStatic;i++){ Light *L=&lights[i]; float dx=L->p.x-c.x, dy=L->p.y-c.y; if(!L->broke&&dx*dx+dy*dy<150*150&&clearLine(c,L->p)) L->broke=20+(int)(rnd()%40); }
+        for(int i=0;i<nStatic;i++){ Light *L=&lights[i]; float dx=L->p.x-c.x, dy=L->p.y-c.y; if(!L->broke&&dx*dx+dy*dy<150*150&&clearLine(c,L->p)){ L->broke=20+(int)(rnd()%40); if(L->kind==LK_LAMP||L->kind==LK_NEON) lampGlass(L->p); } }
         for(int j=-3;j<=3;j++) for(int i=-3;i<=3;i++){ int x=tx+i, y=ty+j, t=tileAt(x,y); if(i*i+j*j>9) continue;
             if(t==T_TABLE||t==T_COUNTER||t==T_BARREL||t==T_CAB){ tmap[y][x]=T_FLOOR; deco[y][x]=1; changed=true; } }
         if(changed) rebuildAround(tx,ty); }
@@ -103,7 +103,7 @@ static void fire(Player *P){
     if(levelMode) for(int i=0;i<nStatic;i++){ Light *L=&lights[i]; if(L->broke||(L->kind!=LK_LAMP&&L->kind!=LK_NEON)) continue;   // shoot out the lights
         Vector2 ab={hitp.x-tip.x,hitp.y-tip.y}; float l2=ab.x*ab.x+ab.y*ab.y; if(l2<1) continue;
         float t=clampf(((L->p.x-tip.x)*ab.x+(L->p.y-tip.y)*ab.y)/l2,0,1); float ex=tip.x+ab.x*t-L->p.x, ey=tip.y+ab.y*t-L->p.y;
-        if(ex*ex+ey*ey<16){ L->broke=40; break; } }
+        if(ex*ex+ey*ey<16){ L->broke=40; lampGlass(L->p); break; } }
     addFlash(tip,140,(Vector3){1.0f,0.8f,0.45f},1.2f,3);
     if(bx>=0) hitBarrel(bx,by);
     else if(hz){
@@ -219,6 +219,7 @@ static void updatePlayer(int idx,float scale,Vector2 mouseWorld){
     if(aimSet){ float d=angDiff(P->aim,aimTo); float mx=P->ai?0.12f:0.6f; P->aim+=clampf(d,-mx,mx); }
     if(menuOpen) jumpNow=false;
         if(P->ai&&getenv("AUTOJUMP")&&frameNo%50==0) jumpNow=true;   // test hook
+        if(jumpNow && P->jumpCD<=0 && P->vaultT==0 && tryVault(P)) jumpNow=false;   // next to a smashed window: vault instead
         if(jumpNow && P->jumpCD<=0){ Vector2 d= lenv(mv)>0.2f? v2(mv.x/lenv(mv),mv.y/lenv(mv)) : v2(cosf(P->aim),sinf(P->aim));
             // as far as it can go (up to 30) over floor and low stuff, landing somewhere clear; never through walls
             float best=0; for(float s=0;s<=30;s+=1.5f){ Vector2 q={P->p.x+d.x*s,P->p.y+d.y*s}; int t=tileAt((int)floorf(q.x/TS),(int)floorf(q.y/TS));

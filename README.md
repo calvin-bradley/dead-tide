@@ -17,8 +17,8 @@ Current state: **Light Lab v0.6**, the tech demo that set the render budget (960
 - `packaging/`  Batocera Ports launchers, .keys files and the player README
 
 ## Controls
-Pad: left stick move, right stick aim, right trigger fire, A use (doors, windows), B jump, Y torch.
-Keyboard + mouse: WASD move, mouse aim, left click fire, E use, Space jump, F torch.
+Pad: left stick move, right stick aim, right trigger fire, A use (doors, smash a window), B jump (vaults a smashed window when you are next to one), Y torch.
+Keyboard + mouse: WASD move, mouse aim, left click fire, E use, Space jump / vault, F torch.
 Jump hops over low things (tables, counters, crates, barrels), never through walls.
 
 ## Playtesting on the PC

@@ -105,6 +105,12 @@ static void doorsReset(void){
     if(levelMode){ memcpy(ovl,ovl0,sizeof ovl); memcpy(ovlT,ovlT0,sizeof ovlT); }
 }
 
+static void shardsAt(int tx,int ty){   // a little broken glass on one tile
+    if(tx<0||ty<0||tx>=MW||ty>=MH||tileAt(tx,ty)==T_WALL) return;
+    int slot= ovl[1][ty][tx]? (ovl[0][ty][tx]?-1:0) : 1; if(slot<0) return;
+    ovl[slot][ty][tx]=CELL_SHARDS; ovlT[slot][ty][tx]=(unsigned char)(rnd()%8); }
+static void lampGlass(Vector2 p){ int tx=(int)(p.x/TS), ty=(int)(p.y/TS); shardsAt(tx,ty);
+    for(int k=0;k<3;k++) shardsAt(tx+(int)(rnd()%3)-1,ty+(int)(rnd()%3)-1); }
 static void scatterGlass(Door *D){   // broken glass on the floor, both sides
     for(int k=0;k<D->len;k++) for(int s=-1;s<=1;s+=2) for(int d=0;d<=2;d++){
         int tx=D->x+(D->axis==1?k:0)+(D->axis==2?s*d:0), ty=D->y+(D->axis==2?k:0)+(D->axis==1?s*d:0);
@@ -141,13 +147,8 @@ static void tryUse(Door *D,Player *P,int pi){
     const char *btn= P->pad>=0?"A":"E";
     if(D->kind==DK_GLASS){
         if(P->vaultT>0) return;
-        snprintf(prompt[pi],sizeof prompt[pi],"%s: %s",btn,D->broken?"vault through":"smash the window");
-        if(P->useNow){ P->useNow=false; if(!D->broken) breakGlass(D,P->p);
-            else { float a,c; doorLocal(D,P->p,&a,&c); Vector2 n=dN(D); float dir= c<0? 1: -1;
-                if(getenv("DOORDBG")) printf("vault try from across %.1f along %.1f at frame %d\n",c,a,frameNo);
-                // land on the far side, a little further out if something's in the way
-                for(float to=12;to<=24;to+=2){ Vector2 q={P->p.x+n.x*(dir*to-c),P->p.y+n.y*(dir*to-c)};
-                    if(boxFree(q.x,q.y,6)){ P->vaultFrom=P->p; P->vaultTo=q; P->vaultDur=P->vaultT=22; makeNoise(P->p,120); break; } } } }
+        if(D->broken) snprintf(prompt[pi],sizeof prompt[pi],"%s: vault through",P->pad>=0?"B":"Space");
+        else { snprintf(prompt[pi],sizeof prompt[pi],"%s: smash the window",btn); if(P->useNow){ P->useNow=false; breakGlass(D,P->p); } }
         return; }
     if(D->kind==DK_AUTO) return;
     if(D->kind==DK_SWING){   // A slams an open swing door shut, or flings a shut one open away from you
@@ -175,6 +176,16 @@ static void tryUse(Door *D,Player *P,int pi){
     else { D->target= isOpen?0:1; if(garage) makeNoise(doorCentre(D),300); }
 }
 
+// The jump button next to a smashed window vaults through it. Returns true if it did.
+static bool tryVault(Player *P){
+    for(int n=0;n<ndoors;n++){ Door *D=&doors[n]; if(D->kind!=DK_GLASS||!D->broken||!inDoorway(D,P->p,20)) continue;
+        float a,c; doorLocal(D,P->p,&a,&c); Vector2 nn=dN(D); float dir= c<0? 1: -1;
+        if(getenv("DOORDBG")) printf("vault from across %.1f at frame %d\n",c,frameNo);
+        for(float to=12;to<=24;to+=2){ Vector2 q={P->p.x+nn.x*(dir*to-c),P->p.y+nn.y*(dir*to-c)};   // land clear of anything on the far side
+            if(boxFree(q.x,q.y,6)){ P->vaultFrom=P->p; P->vaultTo=q; P->vaultDur=P->vaultT=22; makeNoise(P->p,120); return true; } }
+        return true; }   // a broken window but nowhere to land: don't jump into it either
+    return false;
+}
 static void doorTick(void){
     if(!ndoors&&!npicks) return;
     for(int i=0;i<2;i++){ prompt[i][0]=0; promptProg[i]=0; }
@@ -267,8 +278,8 @@ static void doorTick(void){
         for(int i=0;i<2;i++){ Player *P=&pl[i];
             bool nearLeaf=false; if(hasLeaf(D)){ Vector2 la[2],lb[2]; int nl=doorLeaves(D,la,lb); for(int k=0;k<nl;k++) if(segDist(P->p,la[k],lb[k],NULL)<20) nearLeaf=true; }
             if(i!=nearP&&!inDoorway(D,P->p,26)&&!nearLeaf) continue;
-            if(P->ai&&getenv("AUTOUSE")&&i==0){ if(frameNo%40==0) P->useNow=true; if(!prompt[i][0]) tryUse(D,P,i); continue; }   // test hook
-            if(P->ai&&D->kind==DK_GLASS){ if(inDoorway(D,P->p,14)&&P->vaultT==0&&frameNo%20==0){ P->useNow=true; tryUse(D,P,i); } continue; }
+            if(P->ai&&getenv("AUTOUSE")&&i==0){ if(frameNo%40==0){ P->useNow=true; if(D->kind==DK_GLASS&&D->broken) tryVault(P); } if(!prompt[i][0]) tryUse(D,P,i); continue; }   // test hook
+            if(P->ai&&D->kind==DK_GLASS){ if(inDoorway(D,P->p,14)&&P->vaultT==0&&frameNo%20==0){ if(D->broken) tryVault(P); else breakGlass(D,P->p); } continue; }
             if(P->ai&&D->kind==DK_SWING){ if(inDoorway(D,P->p,18)&&fabsf(D->ang)<1.3f){ float a,c; doorLocal(D,P->p,&a,&c); float dir=c<0?1:-1;
                     if(!D->oneway||dir==D->oneway) D->angVel+=dir*0.03f; } continue; }
             if(P->ai){ if(!D->locked&&inDoorway(D,P->p,14)){ if(D->kind==DK_USE&&fabsf(D->angTarget)<0.5f){ float a,c; doorLocal(D,P->p,&a,&c); D->angTarget=c<0?1.5f:-1.5f; }
