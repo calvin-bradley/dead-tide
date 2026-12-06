@@ -114,8 +114,24 @@ static void furnish(Room *R){
     }
 }
 
+static void addSeg(float ax,float ay,float bx,float by,float nx,float ny){
+    if(nsegs>=MAXSEG) return; segs[nsegs].a=v2(ax,ay); segs[nsegs].b=v2(bx,by); segs[nsegs].nx=nx; segs[nsegs].ny=ny; nsegs++; }
+// Outline of each thin wall: every solid block edge that faces an open block (in this tile or the next).
+static void thinWallSegments(void){
+    const float B[4]={0,TW0,TW1,TS};
+    static const int DX[4]={0,1,0,-1}, DY[4]={-1,0,1,0};
+    for(int ty=0;ty<MH;ty++) for(int tx=0;tx<MW;tx++){ if(tmap[ty][tx]!=T_TWALL) continue;
+        for(int j=0;j<3;j++) for(int i=0;i<3;i++){ if(!blockSolid(tx,ty,i,j)) continue;
+            for(int d=0;d<4;d++){ int ni=i+DX[d], nj=j+DY[d], ntx=tx, nty=ty;
+                if(ni<0){ ni=2; ntx--; } if(ni>2){ ni=0; ntx++; } if(nj<0){ nj=2; nty--; } if(nj>2){ nj=0; nty++; }
+                if(blockSolid(ntx,nty,ni,nj)) continue;
+                float x0=tx*TS+B[i], x1=tx*TS+B[i+1], y0=ty*TS+B[j], y1=ty*TS+B[j+1];
+                if(d==0) addSeg(x0,y0,x1,y0,0,-1); else if(d==2) addSeg(x0,y1,x1,y1,0,1);
+                else if(d==1) addSeg(x1,y0,x1,y1,1,0); else addSeg(x0,y0,x0,y1,-1,0); } } }
+}
 static void buildSegments(void){
     aoDirty=true;
+    buildThinMask();
     nsegs=0;
     for(int y=0;y<=MH;y++){ int run=0; float sx=0;
         for(int x=0;x<=MW;x++){
@@ -127,6 +143,7 @@ static void buildSegments(void){
             int code=0; if(y<MH){ bool a=occl(tileAt(x-1,y)), b=occl(tileAt(x,y)); code = a!=b ? (a?1:2) : 0; }
             if(code!=run){ if(run&&nsegs<MAXSEG){ segs[nsegs].a=v2(x*TS,sy); segs[nsegs].b=v2(x*TS,y*TS); segs[nsegs].nx=run==1?1:-1; segs[nsegs].ny=0; nsegs++; } run=code; sy=y*TS; }
         } }
+    thinWallSegments();
     static int cnt[GW*GH]; memset(cnt,0,sizeof cnt);
     for(int pass=0;pass<2;pass++){
         if(pass==1){ cellStart[0]=0; for(int c=0;c<GW*GH;c++) cellStart[c+1]=cellStart[c]+cnt[c]; memset(cnt,0,sizeof cnt); }

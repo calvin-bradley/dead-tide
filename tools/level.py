@@ -17,7 +17,7 @@ PX = 2.0                     # Tiled pixels per game unit (Tiled tiles are 32px,
 # Tile id in assets/tiles.png (made by tools/tile_forge.py) -> what it means in the game.
 # Ids 0-191 are floors: type id//8, variant id%8. Solids from 192: tile character written to the .lvl.
 NFLOOR = 56
-SOLIDS = {448: '#', 449: '#', 450: 'A', 451: 'C', 452: 'N', 453: 'T', 454: 'B', 455: 'X'}
+SOLIDS = {448: '#', 449: '#', 450: 'A', 451: 'C', 452: 'N', 453: 'T', 454: 'B', 455: 'X', 457: 'W'}
 MARK0 = 504
 
 

@@ -283,6 +283,7 @@
  <tile id="454" type="barrel"/>
  <tile id="455" type="explosive barrel"/>
  <tile id="456" type="rubble (automatic)"/>
+ <tile id="457" type="thin wall (joins up by itself)"/>
  <tile id="504" type="mark: centre line dash"/>
  <tile id="505" type="mark: lane line dash"/>
  <tile id="506" type="mark: solid line, middle"/>

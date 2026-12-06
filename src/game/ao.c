@@ -17,7 +17,7 @@ static void boxBlur(float (*src)[AOW],float (*dst)[AOW],int r,bool horiz){
 }
 
 static void buildAO(void){
-    for(int y=0;y<AOH;y++) for(int x=0;x<AOW;x++){ int t=tmap[y/AOS][x/AOS]; aoBuf[y][x]= t==T_WALL?1.0f: occl(t)?0.7f: 0.0f; }
+    for(int y=0;y<AOH;y++) for(int x=0;x<AOW;x++){ int t=tmap[y/AOS][x/AOS]; aoBuf[y][x]= t==T_WALL?1.0f: t==T_TWALL?(occlPx(x*(float)TS/AOS+0.5f,y*(float)TS/AOS+0.5f)?1.0f:0.0f): occl(t)?0.7f: 0.0f; }
     for(int pass=0;pass<2;pass++){ boxBlur(aoBuf,aoTmp,5,true); boxBlur(aoTmp,aoBuf,5,false); }
     static unsigned char px[AOH][AOW][4];
     for(int y=0;y<AOH;y++) for(int x=0;x<AOW;x++){ float v=1.0f-0.6f*aoBuf[y][x]; unsigned char c=(unsigned char)(v*255); px[y][x][0]=px[y][x][1]=px[y][x][2]=c; px[y][x][3]=255; }

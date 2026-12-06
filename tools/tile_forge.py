@@ -246,10 +246,16 @@ def brick_face(v):     # drawn on a wall tile when the tile below is floor
     t[:5] *= np.linspace(0.45, 1, 5)[:, None, None]      # shadow under the wall cap
     return t
 
+def thin_icon():   # what Tiled shows: a post with faint arms (the game joins it to neighbouring walls)
+    t = np.zeros((TP, TP, 4), np.float32); top = np.concatenate([wall_top(0), np.ones((TP, TP, 1))], 2)
+    t[10:22, :] = top[10:22, :] * [1, 1, 1, 0.45]; t[:, 10:22] = top[:, 10:22] * [1, 1, 1, 0.45]; t[10:22, 10:22] = top[10:22, 10:22]
+    return t
+
 SOLIDS = [  # cell 448 onwards: (name, painter or (column, row) in art-src/props32.png)
     ('wall', wall_top), ('wall face (automatic)', brick_face),
     ('arcade cabinet', (11, 0)), ('crate (burns)', (12, 0)), ('counter', (13, 0)), ('table', (14, 0)),
     ('barrel', (15, 0)), ('explosive barrel', (15, 1)), ('rubble (automatic)', (12, 1)),
+    ('thin wall (joins up by itself)', lambda v: thin_icon()),
 ]
 
 # ------------------------------------------------------------------ markings and clutter (see-through, drawn over floors)

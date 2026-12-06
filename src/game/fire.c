@@ -141,8 +141,8 @@ static Zombie *nearestVisibleZombie(Vector2 p,float range){
 static void movePlayer(Player *P,Vector2 mv,float speed){
     float l=lenv(mv); if(l>1){ mv.x/=l; mv.y/=l; }
     float nx=P->p.x+mv.x*speed, ny=P->p.y+mv.y*speed, r=6;
-    if(!solidPx(nx-r,P->p.y-r)&&!solidPx(nx+r,P->p.y-r)&&!solidPx(nx-r,P->p.y+r)&&!solidPx(nx+r,P->p.y+r)) P->p.x=nx;
-    if(!solidPx(P->p.x-r,ny-r)&&!solidPx(P->p.x+r,ny-r)&&!solidPx(P->p.x-r,ny+r)&&!solidPx(P->p.x+r,ny+r)) P->p.y=ny;
+    if(boxFree(nx,P->p.y,r)) P->p.x=nx;
+    if(boxFree(P->p.x,ny,r)) P->p.y=ny;
 }
 
 static float angDiff(float a,float b){ float d=fmodf(b-a+3*PI,2*PI)-PI; return d; }
@@ -228,8 +228,8 @@ static void updateZombies(void){
                     if(z->burn>0&&w->burn<=0&&d2<120&&rnd()%180==0) igniteZombie(w); } } }
         if(dl<15&&dl>0.01f){ v.x-=dn.x/dl*(15-dl)*0.3f; v.y-=dn.y/dl*(15-dl)*0.3f; }
         float r=5.5f, nx=z->p.x+v.x, ny=z->p.y+v.y;
-        if(!solidPx(nx-r,z->p.y-r)&&!solidPx(nx+r,z->p.y-r)&&!solidPx(nx-r,z->p.y+r)&&!solidPx(nx+r,z->p.y+r)) z->p.x=nx;
-        if(!solidPx(z->p.x-r,ny-r)&&!solidPx(z->p.x+r,ny-r)&&!solidPx(z->p.x-r,ny+r)&&!solidPx(z->p.x+r,ny+r)) z->p.y=ny;
+        if(boxFree(nx,z->p.y,r)) z->p.x=nx;
+        if(boxFree(z->p.x,ny,r)) z->p.y=ny;
         if(lenv(dir)>0.1f){ float ta=atan2f(dir.y,dir.x); z->ang+=clampf(angDiff(z->ang,ta),-0.08f,0.08f); }
         z->anim+=sp*0.22f;
     }

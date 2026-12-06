@@ -42,6 +42,20 @@ static void drawTile(int cell,float x,float y){ float sx=(cell%28)*36+2, sy=(cel
 static void drawTileTurned(int cell,float x,float y,int turn){
     float sx=(cell%28)*36+2, sy=(cell/28)*36+2; float w=(turn&4)?-32.0f:32.0f;
     DrawTexturePro(texTiles,(Rectangle){sx,sy,w,32},(Rectangle){x+TS*0.5f,y+TS*0.5f,TS,TS},v2(TS*0.5f,TS*0.5f),(turn&3)*90.0f,WHITE); }
+static void drawPart(int cell,Rectangle srcFrac,Rectangle dst){   // part of a cell, srcFrac in 0..1
+    float sx=(cell%28)*36+2, sy=(cell/28)*36+2;
+    DrawTexturePro(texTiles,(Rectangle){sx+srcFrac.x*32,sy+srcFrac.y*32,srcFrac.width*32,srcFrac.height*32},dst,v2(0,0),0,WHITE); }
+static void drawThinWall(int tx,int ty){
+    const float B[4]={0,TW0,TW1,TS};
+    for(int j=0;j<3;j++) for(int i=0;i<3;i++){ if(!blockSolid(tx,ty,i,j)) continue;
+        Rectangle d={tx*TS+B[i],ty*TS+B[j],B[i+1]-B[i],B[j+1]-B[j]};
+        bool openBelow = j<2 ? !blockSolid(tx,ty,i,j+1) : !blockSolid(tx,ty+1,i,0);
+        Rectangle f={d.x/TS-floorf(d.x/TS),d.y/TS-floorf(d.y/TS),d.width/TS,d.height/TS};
+        if(openBelow){ float h=d.height*0.55f;   // brick face on the bottom of a wall you look down at
+            drawPart(CELL_WALL,f,(Rectangle){d.x,d.y,d.width,d.height-h});
+            drawPart(CELL_FACE,(Rectangle){f.x,0.45f,f.width,0.55f},(Rectangle){d.x,d.y+d.height-h,d.width,h}); }
+        else drawPart(CELL_WALL,f,d); }
+}
 static int floorCell(int x,int y){ int f=ftype[y][x]; if(f>=NFLOOR) f=F_CONCRETE; return f*8+(fvar[y][x]&7); }
 
 static Vector2 torchPoly[2][3000], losPoly[2][5000]; static int torchN[2], losN[2];
@@ -96,6 +110,7 @@ static void renderWorld(void){
     rlDrawRenderBatchActive(); bindLit(0.5f,0.16f);
     for(int y=y0;y<y1;y++) for(int x=x0;x<x1;x++){ int t=tmap[y][x]; if(t==T_FLOOR) continue;
         if(t==T_WALL) drawTile((tileAt(x,y+1)!=T_WALL)?CELL_FACE:CELL_WALL,x*TS,y*TS);
+        else if(t==T_TWALL) drawThinWall(x,y);
         else if(t==T_XBARREL) drawTile(CELL_XBARREL,x*TS,y*TS);
         else drawTile(CELL_PROP+(t-T_CAB),x*TS,y*TS); }
     EndShaderMode();

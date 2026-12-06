@@ -37,7 +37,10 @@ Hover a tile in Tiled to see its name.
   shop vinyl, mall marble, metal plate, concrete. Outdoors: asphalt (plain, patched, cracked), pavement,
   kerbs (four directions, the name says where the road is), cobbles, block paving, gravel, grass, dead grass,
   mud, sand, dirt path, car park.
-- **Solid:** wall, arcade cabinet, crate (burns), counter, table, barrel, explosive barrel.
+- **Solid:** wall, thin wall, arcade cabinet, crate (burns), counter, table, barrel, explosive barrel.
+- **Thin wall** (a third of a tile): just paint it where the wall goes. The game joins each one up with the
+  walls next to it, so straights, corners and T-junctions sort themselves out. Use thick walls for the
+  outside of buildings and thin walls for rooms inside.
 - Anywhere with nothing painted counts as outside the level (solid).
 - Brick wall fronts and the soft shadows along walls are added by the game. Just paint plain wall.
 

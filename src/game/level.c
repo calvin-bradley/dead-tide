@@ -2,7 +2,7 @@
 //
 // .lvl format, plain text:
 //   DTLEVEL 1 / name ... / size W H
-//   H rows of W cells "Sffv": S solid (. floor  # wall  A arcade  C crate  N counter  T table  B barrel  X explosive barrel),
+//   H rows of W cells "Sffv": S solid (. floor  # wall  A arcade  C crate  N counter  T table  B barrel  X explosive barrel  W thin wall),
 //                            ff floor type in hex (tools/tile_forge.py FLOORS), v variant 0-7
 //   mark x y cell turn  (a marking tile: atlas cell, quarter turns clockwise + 4 if mirrored)
 //   player N x y | light x y radius r g b intensity flicker | zombies x y w h count | exit x y w h
@@ -31,7 +31,7 @@ static bool loadLevel(const char *name){
         else if(row<H && W>0 && strlen(line)>=(size_t)(W*5-1) && isxdigit((unsigned char)line[1]) && isxdigit((unsigned char)line[2])){
             for(int x=0;x<W;x++){ const char *cl=line+x*5; int t=T_FLOOR;
                 switch(cl[0]){ case '#': t=T_WALL; break; case 'A': t=T_CAB; break; case 'C': t=T_CRATE; break; case 'N': t=T_COUNTER; break;
-                               case 'T': t=T_TABLE; break; case 'B': t=T_BARREL; break; case 'X': t=T_XBARREL; break; }
+                               case 'T': t=T_TABLE; break; case 'B': t=T_BARREL; break; case 'X': t=T_XBARREL; break; case 'W': t=T_TWALL; break; }
                 tmap[row][x]=(unsigned char)t;
                 char hx[3]={cl[1],cl[2],0}; int ft=(int)strtol(hx,NULL,16); ftype[row][x]=(unsigned char)(ft<NFLOOR?ft:F_CONCRETE);
                 fvar[row][x]=(unsigned char)((cl[3]-'0')&7); }
