@@ -10,6 +10,7 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <ctype.h>
 
 #define TS 16
 #define MW 96
@@ -41,6 +42,7 @@
 #include "game/entities.c"
 #include "game/settings.c"
 #include "game/textures.c"
+#include "game/ao.c"
 #include "game/shaders.c"
 #include "game/input.c"
 #include "game/state.c"

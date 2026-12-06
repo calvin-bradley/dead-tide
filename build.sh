@@ -3,6 +3,7 @@
 #   ./build.sh pc        build for this PC (x86_64 Linux) -> build/deadtide-pc   (quick tests, headless screenshots)
 #   ./build.sh pi        cross-build for the Raspberry Pi 5 -> build/deadtidelab
 #   ./build.sh package   pi build + Batocera Ports zip -> build/DeadTideLab.zip
+#   ./build.sh tiles     repaint the floor/wall tiles (tools/tile_forge.py), quick
 #   ./build.sh levels    convert the Tiled maps in levels/ (pc and pi do this anyway)
 #   ./build.sh art       rebuild assets/ from art-src/ with the Python tools
 #   ./build.sh all       art, pc, pi and package
@@ -39,7 +40,8 @@ package() {
   (cd $P && rm -f ../DeadTideLab.zip && zip -qr ../DeadTideLab.zip .)
   echo "packaged build/DeadTideLab.zip"
 }
-art() { (cd tools && python3 build_assets.py); }
+tiles() { python3 tools/tile_forge.py; }   # repaint assets/tiles.png + levels/dead-tide.tsx from tools/tile_forge.py
+art() { (cd tools && python3 build_assets.py); tiles; }
 deploy() {
   package
   H=${BATOCERA:-batocera.local}
@@ -49,7 +51,7 @@ deploy() {
 }
 
 case "$1" in
-  levels) levels;; pc) pc;; pi) pi;; package) package;; art) art;; deploy) deploy;;
+  tiles) tiles;; levels) levels;; pc) pc;; pi) pi;; package) package;; art) art;; deploy) deploy;;
   all) art; pc; package;;
   *) sed -n '2,9p' "$0";;
 esac

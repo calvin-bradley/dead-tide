@@ -115,6 +115,7 @@ static void furnish(Room *R){
 }
 
 static void buildSegments(void){
+    aoDirty=true;
     nsegs=0;
     for(int y=0;y<=MH;y++){ int run=0; float sx=0;
         for(int x=0;x<=MW;x++){

@@ -2,8 +2,8 @@
 //
 // .lvl format, plain text:
 //   DTLEVEL 1 / name ... / size W H
-//   H rows of W cells "Sfv": S solid (. floor  # wall  A arcade  C crate  N counter  T table  B barrel  X explosive barrel),
-//                           f floor type (c carpet  t tiles  w wood  k concrete), v variant 0-3
+//   H rows of W cells "Sffv": S solid (. floor  # wall  A arcade  C crate  N counter  T table  B barrel  X explosive barrel),
+//                            ff floor type in hex (tools/tile_forge.py FLOORS), v variant 0-7
 //   player N x y | light x y radius r g b intensity flicker | zombies x y w h count | exit x y w h
 // Positions and sizes are in game units (16 per tile).
 
@@ -21,18 +21,18 @@ static bool loadLevel(const char *name){
     char line[8192]; int W=0,H=0,row=0; nzAreas=0; lvZombies=0; lvHasExit=false; lvHasStart[0]=lvHasStart[1]=false;
     snprintf(levelName,sizeof levelName,"%s",name);
     for(int y=0;y<MH;y++) for(int x=0;x<MW;x++){ tmap[y][x]=T_WALL; ftype[y][x]=F_CONCRETE; fvar[y][x]=0; }
-    if(!fgets(line,sizeof line,f)||strncmp(line,"DTLEVEL",7)){ printf("Level: %s is not a level file\n",path); fclose(f); return false; }
+    if(!fgets(line,sizeof line,f)||strncmp(line,"DTLEVEL 2",9)){ printf("Level: %s is not a version 2 level file (run ./build.sh levels)\n",path); fclose(f); return false; }
     while(fgets(line,sizeof line,f)){
         float a,b,c,d,e,g,h,k; int n,fl;
         if(!strncmp(line,"name ",5)){ char *nl=strchr(line,'\n'); if(nl)*nl=0; snprintf(levelName,sizeof levelName,"%.63s",line+5); }
         else if(sscanf(line,"size %d %d",&W,&H)==2){ if(W>MW||H>MH){ printf("Level: %dx%d is bigger than %dx%d\n",W,H,MW,MH); fclose(f); return false; } }
-        else if(row<H && W>0 && strlen(line)>=(size_t)(W*4-1) && line[1]>='a'){
-            for(int x=0;x<W;x++){ const char *cl=line+x*4; int t=T_FLOOR;
+        else if(row<H && W>0 && strlen(line)>=(size_t)(W*5-1) && isxdigit((unsigned char)line[1]) && isxdigit((unsigned char)line[2])){
+            for(int x=0;x<W;x++){ const char *cl=line+x*5; int t=T_FLOOR;
                 switch(cl[0]){ case '#': t=T_WALL; break; case 'A': t=T_CAB; break; case 'C': t=T_CRATE; break; case 'N': t=T_COUNTER; break;
                                case 'T': t=T_TABLE; break; case 'B': t=T_BARREL; break; case 'X': t=T_XBARREL; break; }
                 tmap[row][x]=(unsigned char)t;
-                ftype[row][x]= cl[1]=='c'?F_CARPET: cl[1]=='t'?F_TILE: cl[1]=='w'?F_WOOD: F_CONCRETE;
-                fvar[row][x]=(unsigned char)(cl[2]-'0'); }
+                char hx[3]={cl[1],cl[2],0}; int ft=(int)strtol(hx,NULL,16); ftype[row][x]=(unsigned char)(ft<NFLOOR?ft:F_CONCRETE);
+                fvar[row][x]=(unsigned char)((cl[3]-'0')&7); }
             row++; }
         else if(sscanf(line,"player %d %f %f",&n,&a,&b)==3 && n>=1 && n<=2){ lvStart[n-1]=v2(a,b); lvHasStart[n-1]=true; }
         else if(sscanf(line,"light %f %f %f %f %f %f %f %d",&a,&b,&c,&d,&e,&g,&h,&fl)==8){

@@ -38,8 +38,8 @@ static void bindLit(float losMin,float selfLit){
     SetShaderValueTexture(shLit,uT_light,rtLight.texture); SetShaderValueTexture(shLit,uT_los,rtLos.texture);
     SetShaderValue(shLit,uT_res,res,SHADER_UNIFORM_VEC2); SetShaderValue(shLit,uT_losOn,&lo,SHADER_UNIFORM_FLOAT); SetShaderValue(shLit,uT_losMin,&losMin,SHADER_UNIFORM_FLOAT); SetShaderValue(shLit,uT_self,&selfLit,SHADER_UNIFORM_FLOAT);
 }
-static void drawTile(int sx,int sy,float x,float y){ DrawTexturePro(texTiles,(Rectangle){sx+0.05f,sy+0.05f,31.9f,31.9f},(Rectangle){x,y,TS,TS},v2(0,0),0,WHITE); }
-static int floorSrcX(int x,int y){ int f=ftype[y][x], v=fvar[y][x]; switch(f){ case F_CARPET: return v*32; case F_TILE: return 128+(v&1)*32; case F_WOOD: return 192+(v&1)*32; default: return 256+(v&1)*32; } }
+static void drawTile(int cell,float x,float y){ float sx=(cell%28)*36+2, sy=(cell/28)*36+2; DrawTexturePro(texTiles,(Rectangle){sx,sy,32,32},(Rectangle){x,y,TS,TS},v2(0,0),0,WHITE); }
+static int floorCell(int x,int y){ int f=ftype[y][x]; if(f>=NFLOOR) f=F_CONCRETE; return f*8+(fvar[y][x]&7); }
 
 static Vector2 torchPoly[2][3000], losPoly[2][5000]; static int torchN[2], losN[2];
 static double tLightCPU, tSimCPU;
@@ -84,15 +84,16 @@ static void renderWorld(void){
     int x0=(int)(cam.x/TS)-1, y0=(int)(cam.y/TS)-1, x1=x0+VW/TS+3, y1=y0+VH/TS+3;
     if(x0<0)x0=0; if(y0<0)y0=0; if(x1>MW)x1=MW; if(y1>MH)y1=MH;
     BeginShaderMode(shLit); bindLit(0,0);
-    for(int y=y0;y<y1;y++) for(int x=x0;x<x1;x++){ int t=tmap[y][x]; if(t==T_WALL) continue; drawTile(floorSrcX(x,y),0,x*TS,y*TS); }
+    for(int y=y0;y<y1;y++) for(int x=x0;x<x1;x++){ int t=tmap[y][x]; if(t==T_WALL) continue; drawTile(floorCell(x,y),x*TS,y*TS); }
     for(int cy=(int)(cam.y/DCH);cy<=(int)((cam.y+VH)/DCH)&&cy<DCY;cy++) for(int cx=(int)(cam.x/DCH);cx<=(int)((cam.x+VW)/DCH)&&cx<DCX;cx++)
         if(decUsed[cy][cx]) DrawTexturePro(rtDec[cy][cx].texture,(Rectangle){0,0,DCH*DS,-DCH*DS},(Rectangle){(float)cx*DCH,(float)cy*DCH,DCH,DCH},v2(0,0),0,WHITE);
-    for(int y=y0;y<y1;y++) for(int x=x0;x<x1;x++) if(deco[y][x]==1) drawTile(384,32,x*TS,y*TS);
+    for(int y=y0;y<y1;y++) for(int x=x0;x<x1;x++) if(deco[y][x]==1) drawTile(CELL_RUBBLE,x*TS,y*TS);
+    EndShaderMode(); drawAO(); BeginShaderMode(shLit);
     rlDrawRenderBatchActive(); bindLit(0.5f,0.16f);
     for(int y=y0;y<y1;y++) for(int x=x0;x<x1;x++){ int t=tmap[y][x]; if(t==T_FLOOR) continue;
-        if(t==T_WALL) drawTile(320,(tileAt(x,y+1)!=T_WALL)?32:0,x*TS,y*TS);
-        else if(t==T_XBARREL) drawTile(480,32,x*TS,y*TS);
-        else drawTile(352+(t-T_CAB)*32,0,x*TS,y*TS); }
+        if(t==T_WALL) drawTile((tileAt(x,y+1)!=T_WALL)?CELL_FACE:CELL_WALL,x*TS,y*TS);
+        else if(t==T_XBARREL) drawTile(CELL_XBARREL,x*TS,y*TS);
+        else drawTile(CELL_PROP+(t-T_CAB),x*TS,y*TS); }
     EndShaderMode();
     // sprites
     BeginShaderMode(shSpr);

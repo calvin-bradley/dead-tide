@@ -222,7 +222,7 @@ def xbarrel(d, s):
     d.ellipse([11 * s, 9 * s, 21 * s, 15 * s], fill=(120, 20, 18)); d.arc([2 * s, 2 * s, 30 * s, 30 * s], 200, 320, fill=(230, 90, 80), width=2 * s)
     d.polygon([(16 * s, 17 * s), (22 * s, 26 * s), (10 * s, 26 * s)], fill=(240, 200, 40)); d.line([16 * s, 20 * s, 16 * s, 23 * s], fill=(20, 20, 20), width=s)
 put(outline(ss_shape(xbarrel), 1), 480, 32)
-T.save(OUT + 'tiles.png')
+T.save(os.path.join(ROOT, 'art-src', 'props32.png'))   # props and the old floors; tools/tile_forge.py builds assets/tiles.png from this
 
 # ------------------------------------------------------------ effects atlas (256x128)
 FX = Image.new('RGBA', (256, 128), (0, 0, 0, 0))

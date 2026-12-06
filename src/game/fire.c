@@ -6,6 +6,7 @@ enum { FK_CRATE, FK_FUEL };
 static Fire fires[MAXFIRE]; static int nFiresActive;
 typedef struct { int tx,ty; float t; bool on; } Fuse; static Fuse fuses[32];
 static void rebuildAround(int tx,int ty){
+    aoDirty=true;
     buildSegments(); static Vector2 tmp[6000]; Vector2 c=tc(tx,ty);
     for(int i=0;i<nStatic;i++){ Light *L=&lights[i]; if(fabsf(L->p.x-c.x)>L->r+24||fabsf(L->p.y-c.y)>L->r+24) continue;
         int n=visPoly(L->p,L->r,4,tmp,6000); free(L->poly); L->poly=(Vector2*)malloc(sizeof(Vector2)*n); memcpy(L->poly,tmp,sizeof(Vector2)*n); L->npoly=n; }

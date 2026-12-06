@@ -29,11 +29,18 @@ Then **Map > Add External Tileset** and pick `dead-tide.tsx`. Save it in this fo
 `NAME.tmj` (choose "JSON map files" as the type). Run it with `--level NAME`.
 
 ## The tiles
-The tileset is the game's own tile sheet, so what you paint is what you get.
-- **Floors:** carpet, tiles, wood, concrete. Placeholder for now: concrete is the road, tiles are pavement.
+The tileset is the game's own tile sheet (painted by `tools/tile_forge.py`), so what you paint is what you get.
+Hover a tile in Tiled to see its name.
+- **Floors:** 24 types, each a row of 8 variants. Mix the variants so floors don't look repeated
+  (in Tiled, select a strip of variants and paint, or use the Random mode, the dice button).
+  Indoors: wood, dark wood, carpet red/blue, kitchen, lino, bathroom, grey tiles, concrete, stained concrete.
+  Outdoors: asphalt, road dashes (across/down), road edges with double yellow lines, pavement, kerbs, grass.
+- **Kerbs and road edges** come in four directions; the name says where the road (or kerb) is.
 - **Solid:** wall, arcade cabinet, crate (burns), counter, table, barrel, explosive barrel.
 - Anywhere with nothing painted counts as outside the level (solid).
-- Wall fronts and shading are added by the game. Just paint plain wall.
+- Brick wall fronts and the soft shadows along walls are added by the game. Just paint plain wall.
+
+To change how a floor looks, edit its colours in `tools/tile_forge.py` and run `./build.sh tiles`.
 
 Use two tile layers, **floor** and **walls**, so props can sit on top of a floor. The names don't
 matter to the game. Hidden layers are skipped.

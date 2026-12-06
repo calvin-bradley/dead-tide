@@ -11,7 +11,7 @@ static bool loadArt(void){
     char *line=strtok(txt,"\n"); nanims=0;
     while(line&&nanims<64){ Anim *A=&anims[nanims]; if(sscanf(line,"%39s %d %d %d %d %f %f %d %d",A->name,&A->frames,&A->cols,&A->cw,&A->ch,&A->px,&A->py,&A->ox,&A->oy)==9) nanims++; line=strtok(NULL,"\n"); }
     UnloadFileText(txt);
-    snprintf(path,sizeof path,"%stiles.png",dir); texTiles=LoadTexture(path); SetTextureFilter(texTiles,TEXTURE_FILTER_POINT);
+    snprintf(path,sizeof path,"%stiles.png",dir); texTiles=LoadTexture(path); SetTextureFilter(texTiles,TEXTURE_FILTER_BILINEAR);
     snprintf(path,sizeof path,"%ssprites.png",dir); texSpr=LoadTexture(path); SetTextureFilter(texSpr,TEXTURE_FILTER_BILINEAR);
     snprintf(path,sizeof path,"%ssprites_n.png",dir); texNrm=LoadTexture(path); SetTextureFilter(texNrm,TEXTURE_FILTER_BILINEAR);
     snprintf(path,sizeof path,"%sfx.png",dir); texFx=LoadTexture(path); SetTextureFilter(texFx,TEXTURE_FILTER_BILINEAR);

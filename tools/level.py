@@ -14,11 +14,10 @@ OUT = os.path.join(ROOT, 'assets', 'levels')
 MAXW, MAXH = 96, 56          # must match MW / MH in src/main.c
 PX = 2.0                     # Tiled pixels per game unit (Tiled tiles are 32px, game tiles are 16 units)
 
-# Tile id in assets/tiles.png (16 columns) -> what it means in the game.
-# Floors: (floor type, variant). Solids: tile character written to the .lvl.
-FLOORS = {0: ('c', 0), 1: ('c', 1), 2: ('c', 2), 3: ('c', 3), 4: ('t', 0), 5: ('t', 1),
-          6: ('w', 0), 7: ('w', 1), 8: ('k', 0), 9: ('k', 1)}
-SOLIDS = {10: '#', 26: '#', 11: 'A', 12: 'C', 13: 'N', 14: 'T', 15: 'B', 31: 'X'}
+# Tile id in assets/tiles.png (made by tools/tile_forge.py) -> what it means in the game.
+# Ids 0-191 are floors: type id//8, variant id%8. Solids from 192: tile character written to the .lvl.
+NFLOOR = 24
+SOLIDS = {192: '#', 193: '#', 194: 'A', 195: 'C', 196: 'N', 197: 'T', 198: 'B', 199: 'X'}
 FLICKER = {'none': 0, 'bulb': 1, 'neon': 2, 'fire': 3, 'screen': 4}
 DEFAULTS = {   # must match levels/dead-tide.tiled-project, because Tiled leaves out values equal to the default
     'light': {'radius': 280.0, 'color': '#ffffd9a0', 'intensity': 1.0, 'flicker': 'none'},
@@ -68,8 +67,8 @@ def convert(path):
                 if not g:
                     continue
                 t, x, y = g - firstgid, i % W, i // W
-                if t in FLOORS:
-                    floor[y][x] = FLOORS[t]
+                if t < NFLOOR * 8:
+                    floor[y][x] = (t // 8, t % 8)
                 elif t in SOLIDS:
                     solid[y][x] = SOLIDS[t]
         elif L['type'] == 'objectgroup':
@@ -99,15 +98,15 @@ def convert(path):
     if not seen.get('player1'):
         fail('no player1 object. Add a point object with class player1 where the players start.')
 
-    lines = ['DTLEVEL 1', 'name %s' % (m.get('class') or name), 'size %d %d' % (W, H)]
+    lines = ['DTLEVEL 2', 'name %s' % (m.get('class') or name), 'size %d %d' % (W, H)]
     for y in range(H):
         row = []
         for x in range(W):
             s, f = solid[y][x], floor[y][x]
             if s == '.' and f is None:
                 s = '#'                # nothing painted: outside the level, treat as solid
-            ft, fv = f if f else ('k', 0)
-            row.append(s + ft + str(fv))
+            ft, fv = f if f else (3, 0)          # concrete
+            row.append('%s%02x%d' % (s, ft, fv))
         lines.append(' '.join(row))
     lines += objs
     os.makedirs(OUT, exist_ok=True)
