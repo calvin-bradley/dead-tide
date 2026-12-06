@@ -177,15 +177,20 @@ static void renderWorld(void){
         if(z->p.x<cam.x-24||z->p.y<cam.y-24||z->p.x>cam.x+VW+24||z->p.y>cam.y+VH+24) continue;
         int f = z->attackT>0 ? 12+(z->attackT/4)%8 : ((int)z->anim)%12;
         drawAnim(A_zom[z->var],f,z->p,z->ang,1.0f,rotTint(z->ang,z->hit?0.8f:0)); }
-    for(int i=0;i<2;i++){ Player *P=&pl[i];
+    for(int i=0;i<2;i++){ Player *P=&pl[i]; if(P->out) continue;
+        int w=P->weapon; Color tint=rotTint(P->aim,P->hurtT>8?0.7f:0);
+        if(P->downed){   // on the floor: no legs, body low and dark, a slow crawl wobble (stand-in until there's a crawl animation)
+            float wob=sinf(P->feetT*0.6f)*0.25f; Anim *A=A_body[i][w][0];
+            drawAnim(A,0,P->p,P->aim+wob,0.92f,rotTint(P->aim+wob,P->hurtT>8?0.7f:0)); continue; }
         if(P->moving) drawAnim(A_feetWalk,(int)P->feetT,P->p,P->moveAng,1.0f,rotTint(P->moveAng,0));
         else drawAnim(A_feetIdle,0,P->p,P->aim,1.0f,rotTint(P->aim,0));
         Anim *A; int f;
-        if(P->reload>0){ A=A_body[i][P->weapon][3]; f=(int)((1-P->reload/(float)RELOAD(P->weapon))*A->frames); }
-        else if(P->shootT>0){ A=A_body[i][P->weapon][2]; f=(6-P->shootT)/2; }
-        else { A=A_body[i][P->weapon][P->moving?1:0]; f=(int)P->animT; }
+        if(P->meleeT>0){ A=A_body[i][w][4]; f=(MELEE_T-P->meleeT)*A->frames/MELEE_T; }
+        else if(P->reload>0){ A=A_body[i][w][3]; f=(int)((1-P->reload/(float)RELOAD(w))*A->frames); }
+        else if(P->shootT>0){ A=A_body[i][w][2]; f=(6-P->shootT)/2; }
+        else { A=A_body[i][w][P->moving?1:0]; f=(int)P->animT; }
         float hop= P->vaultT>0? 1.0f+0.22f*sinf(PI*(1-P->vaultT/(float)(P->vaultDur?P->vaultDur:22))) : 1.0f;   // stand-in until there's a vault animation
-        drawAnim(A,f,P->p,P->aim,hop,rotTint(P->aim,0)); }
+        drawAnim(A,f,P->p,P->aim,hop,tint); }
     EndShaderMode();
     // emissives
     BeginBlendMode(BLEND_ADDITIVE);
@@ -205,7 +210,7 @@ static void renderWorld(void){
     drawFlames();
     // laser sights: a red beam from the muzzle to whatever it first touches
     if(S.lasers){ BeginBlendMode(BLEND_ADDITIVE);
-        for(int i=0;i<2;i++){ Player *P=&pl[i]; if(P->reload>0) continue; Vector2 d={cosf(P->aim),sinf(P->aim)};
+        for(int i=0;i<2;i++){ Player *P=&pl[i]; if(P->reload>0||P->out||W[P->weapon].ammo==AM_NONE) continue; Vector2 d={cosf(P->aim),sinf(P->aim)};
             Vector2 tip={P->p.x+d.x*TIPX[P->weapon]-d.y*TIPY[P->weapon],P->p.y+d.y*TIPX[P->weapon]+d.x*TIPY[P->weapon]};
             float len=0; bool hitThing=false; { Vector2 b; if(firstBlock(P->p,tip,&b)){ tip=b; } }
             for(;len<320;len+=2){ Vector2 q={tip.x+d.x*len,tip.y+d.y*len}; int qx=(int)floorf(q.x/TS), qy=(int)floorf(q.y/TS);
@@ -218,7 +223,7 @@ static void renderWorld(void){
             if(hitThing){ drawFx(0,0,32,32,end,7,0,(Color){255,40,30,170}); DrawCircleV(end,0.9f,(Color){255,190,180,255}); } }
         EndBlendMode(); }
     // health bars above each player (screen-up, not rotated), coloured per player so you can tell who is who
-    if(S.hpBars) for(int i=0;i<2;i++){ Player *P=&pl[i]; float w=20, h=2.6f, x=P->p.x-w/2, y=P->p.y-17;
+    if(S.hpBars) for(int i=0;i<2;i++){ Player *P=&pl[i]; if(P->out) continue; float w=20, h=2.6f, x=P->p.x-w/2, y=P->p.y-17;
         Color pc = i==0 ? (Color){232,184,40,255} : (Color){70,150,235,255};
         float f=clampf(P->hp/(float)P->maxHp,0,1);
         DrawRectangleRounded((Rectangle){x-0.8f,y-0.8f,w+1.6f,h+1.6f},0.5f,4,(Color){8,8,10,210});

@@ -304,6 +304,37 @@ def key_icon():
     d.line(S(24, 16, 24, 21), fill=g, width=2 * SS); d.line(S(28, 16, 28, 21), fill=g, width=2 * SS)
     return finish(im, 0)
 
+
+# ---- pickup icons (drawn small, so bold shapes and a dark edge)
+def _edge(im, d): return im
+def medkit():
+    im, d = canvas(); d.rounded_rectangle(S(4, 8, 28, 26), 3 * SS, fill=(235, 235, 230, 255), outline=(30, 30, 30, 255), width=2 * SS)
+    d.rectangle(S(14, 11, 18, 23), fill=(210, 30, 30, 255)); d.rectangle(S(10, 15, 22, 19), fill=(210, 30, 30, 255))
+    d.rectangle(S(12, 5, 20, 8), outline=(30, 30, 30, 255), width=2 * SS)
+    return finish(im, 0)
+def ammo_box(col, tips):
+    im, d = canvas(); d.rectangle(S(5, 12, 27, 27), fill=col + (255,), outline=(20, 20, 20, 255), width=2 * SS)
+    for i in range(tips): x = 8 + i * (16 // max(1, tips - 1) if tips > 1 else 0); d.rectangle(S(x, 5, x + 3, 12), fill=(212, 170, 70, 255), outline=(40, 30, 10, 255), width=SS)
+    return finish(im, 0)
+def gun(kind):
+    im, d = canvas(); k = (34, 34, 38, 255); w = (110, 72, 40, 255)
+    if kind == 'pistol':
+        d.rectangle(S(6, 11, 26, 16), fill=k); d.polygon([tuple(S(8, 16)), tuple(S(14, 16)), tuple(S(12, 26)), tuple(S(6, 26))], fill=k)
+    elif kind == 'shotgun':
+        d.rectangle(S(1, 13, 31, 16), fill=k); d.rectangle(S(12, 16, 20, 19), fill=w); d.polygon([tuple(S(1, 13)), tuple(S(9, 13)), tuple(S(8, 21)), tuple(S(1, 22))], fill=w)
+    else:
+        d.rectangle(S(1, 12, 31, 15), fill=k); d.rectangle(S(14, 15, 17, 23), fill=k); d.polygon([tuple(S(1, 12)), tuple(S(8, 12)), tuple(S(8, 19)), tuple(S(1, 20))], fill=k)
+    im2 = Image.new('RGBA', im.size); im2.paste((240, 240, 240, 255), (0, 0), im.split()[3].filter(ImageFilter.MaxFilter(2 * SS + 1))); im2.alpha_composite(im)
+    return finish(im2, 0)
+def knife_icon():
+    im, d = canvas(); d.polygon([tuple(S(4, 24)), tuple(S(22, 6)), tuple(S(25, 9)), tuple(S(9, 27))], fill=(210, 214, 220, 255), outline=(30, 30, 30, 255))
+    d.line(S(21, 12, 28, 19), fill=(40, 30, 24, 255), width=4 * SS)
+    return finish(im, 0)
+def vest(col):
+    im, d = canvas(); d.polygon([tuple(S(8, 4)), tuple(S(13, 4)), tuple(S(16, 9)), tuple(S(19, 4)), tuple(S(24, 4)), tuple(S(28, 10)), tuple(S(27, 28)), tuple(S(5, 28)), tuple(S(4, 10))], fill=col + (255,), outline=(20, 20, 20, 255))
+    d.line(S(5, 18, 27, 18), fill=(20, 20, 20, 200), width=SS)
+    return finish(im, 0.1)
+
 SOLIDS = [  # cell 448 onwards: (name, painter or (column, row) in art-src/props32.png)
     ('wall', wall_top), ('wall face (automatic)', brick_face),
     ('arcade cabinet', (11, 0)), ('crate (burns)', (12, 0)), ('counter', (13, 0)), ('table', (14, 0)),
@@ -316,6 +347,10 @@ SOLIDS = [  # cell 448 onwards: (name, painter or (column, row) in art-src/props
     ('(object art) window frame', lambda v: rgba(base((228, 228, 222), 0.03, 0.05, 6))),
     ('(engine) wall outline', lambda v: np.concatenate([np.full((TP, TP, 3), 0.03, np.float32), np.full((TP, TP, 1), 0.9, np.float32)], 2)),
     ('(engine) wall rim', lambda v: np.concatenate([np.full((TP, TP, 3), 0.6, np.float32), np.full((TP, TP, 1), 0.25, np.float32)], 2)),
+    ('(object art) medkit', lambda v: medkit()), ('(object art) pistol ammo', lambda v: ammo_box((150, 120, 60), 3)),
+    ('(object art) shotgun shells', lambda v: ammo_box((170, 40, 36), 4)), ('(object art) rifle ammo', lambda v: ammo_box((80, 96, 60), 3)),
+    ('(object art) pistol', lambda v: gun('pistol')), ('(object art) shotgun', lambda v: gun('shotgun')), ('(object art) rifle', lambda v: gun('rifle')),
+    ('(object art) knife', lambda v: knife_icon()), ('(object art) light vest', lambda v: vest((70, 84, 110))), ('(object art) riot armour', lambda v: vest((40, 40, 46))),
 ]
 
 

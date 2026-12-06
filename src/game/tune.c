@@ -19,12 +19,24 @@
     X(hit_slow,          0.30f, "speed multiplier while a zombie is reeling from a hit") \
     X(burn_speed,        1.60f, "speed multiplier while a zombie is on fire") \
     X(knockback,         2,     "pixels a bullet pushes a zombie back") \
-    X(rifle_mag,         30,    "rifle magazine size") \
-    X(rifle_fire_delay,  7,     "ticks between rifle shots (60 ticks = 1 second)") \
-    X(rifle_reload,      96,    "rifle reload time, ticks") \
-    X(pistol_mag,        12,    "pistol magazine size") \
-    X(pistol_fire_delay, 13,    "ticks between pistol shots") \
-    X(pistol_reload,     84,    "pistol reload time, ticks") \
+    X(zombie_damage,     10,    "health a zombie hit takes off you (you have 100)") \
+    X(zombie_hit_every,  50,    "ticks between a zombie's hits (60 ticks = 1 second)") \
+    X(vest_armour,       50,    "light vest: armour points") \
+    X(vest_absorb,       0.5f,  "light vest: share of each hit the armour takes") \
+    X(vest_speed,        0.96f, "light vest: walk speed multiplier") \
+    X(riot_armour,       120,   "riot armour: armour points") \
+    X(riot_absorb,       0.75f, "riot armour: share of each hit the armour takes") \
+    X(riot_speed,        0.82f, "riot armour: walk speed multiplier") \
+    X(medkit_heal,       60,    "health a medkit gives back") \
+    X(medkit_time,       2.0f,  "seconds to use a medkit (hold the button)") \
+    X(bleed_out,         40,    "seconds you can stay downed before you die") \
+    X(downed_hit,        1.5f,  "seconds of bleed-out a zombie hit takes while you're down") \
+    X(downed_speed,      0.30f, "crawl speed while downed, times walk speed") \
+    X(revive_time,       3.0f,  "seconds to revive your partner (hold use next to them)") \
+    X(self_revive_time,  5.0f,  "seconds to get yourself back up") \
+    X(self_revives,      1,     "times each player can get themselves back up per level") \
+    X(revive_health,     40,    "health you get back up with") \
+    X(melee_cooldown,    30,    "ticks between melee swings") \
     X(wall_outline,      1.0f,  "dark outline round walls, game units wide (0 = off)") \
     X(wall_outline_dark, 0.9f,  "how dark the wall outline is, 0 to 1") \
     X(wall_rim,          0.1f,  "thin light edge just inside the outline, 0 (off) to 1") \

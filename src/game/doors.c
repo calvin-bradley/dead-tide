@@ -16,7 +16,7 @@
 
 enum { DK_SWING, DK_USE, DK_GLASS, DK_ROLLER, DK_UPOVER, DK_SLIDE, DK_AUTO };
 #define MAXDOOR 128
-#define MAXPICK 32
+#define MAXPICK 128
 #define LEAF_HALF 3.0f   /* same half-thickness as a shut door's footprint (TW0..TW1), so nobody ends up inside it */
 typedef struct {
     int kind, x, y, len, axis;      // first tile, length in tiles, axis 1 across / 2 up-down
@@ -27,9 +27,9 @@ typedef struct {
     int clearT, hp, noiseT, stableT;
     int oneway;                     // 0 both ways, +1 only swings toward +across, -1 only toward -across
 } Door;
-typedef struct { Vector2 p; char item[24]; bool taken; } Pickup;
+typedef struct { Vector2 p; char item[24]; bool taken; int rounds; } Pickup;   // rounds: a dropped gun's magazine (-1 full)
 static Door doors[MAXDOOR]; static int ndoors;
-static Pickup picks[MAXPICK]; static int npicks;
+static Pickup picks[MAXPICK]; static int npicks, npicks0;   // npicks0: placed in the level; the rest were dropped
 static bool teamCrowbar; static char teamKeys[8][16]; static int nTeamKeys;
 static char doorMsg[96]; static float doorMsgT;
 static char prompt[2][64]; static float promptProg[2];
@@ -94,15 +94,40 @@ static void addDoor(int kind,int x,int y,int len,int axis,bool locked,const char
         for(int j=-len-1;j<=len+1;j++) for(int i=-len-1;i<=len+1;i++){ int tx=x+i, ty=y+j; if(tx>=0&&ty>=0&&tx<MW&&ty<MH&&!leafGrid[ty][tx]) leafGrid[ty][tx]=(unsigned char)(ndoors+1); } }
     ndoors++;
 }
-static void addPickup(Vector2 p,const char *item){ if(npicks>=MAXPICK) return; Pickup *P=&picks[npicks++]; P->p=p; snprintf(P->item,sizeof P->item,"%.23s",item); P->taken=false; }
-static void doorsClear(void){ ndoors=npicks=0; memset(doorIdx,0,sizeof doorIdx); memset(doorAxis,0,sizeof doorAxis); memset(doorSoft,0,sizeof doorSoft); memset(doorClear,0,sizeof doorClear); memset(leafGrid,0,sizeof leafGrid); }
+static Pickup *addDrop(Vector2 p,const char *item){ if(npicks>=MAXPICK) return NULL; Pickup *P=&picks[npicks++]; P->p=p; snprintf(P->item,sizeof P->item,"%.23s",item); P->taken=false; P->rounds=-1; return P; }
+static void addPickup(Vector2 p,const char *item){ if(addDrop(p,item)) npicks0=npicks; }
+// Gear pickups by name (anything else is a key): the icon is CELL_GEAR + this number.
+static const char *GEAR[]={"medkit","ammo_pistol","shells","ammo_rifle","pistol","shotgun","rifle","knife","vest","riot_armour"};
+#define NGEAR 10
+static int gearKind(const char *it){ for(int i=0;i<NGEAR;i++) if(!strcmp(it,GEAR[i])) return i;
+    if(!strcmp(it,"ammo_shells")) return 2; if(!strcmp(it,"riot")) return 9; return -1; }
+static const int GEAR_WEAPON[NGEAR]={-1,-1,-1,-1,W_PISTOL,W_SHOTGUN,W_RIFLE,W_KNIFE,-1,-1};
+static const char *WEAP_PICKUP[NWEAP]={"rifle","pistol","shotgun","knife"};
+// Try to take gear. Ammo, medkits and armour are taken just by walking over them if you can use them;
+// a gun that would replace the one you carry needs the use button (and you drop yours).
+static bool takeGear(Pickup *K,int g,int pi){
+    Player *P=&pl[pi]; char m[80];
+    if(g==0){ if(P->medkits>=3) return false; P->medkits++; say("Picked up a medkit"); sfxAt("pickup_medkit",K->p); return true; }
+    if(g<=3){ int am= g==1?AM_PISTOL: g==2?AM_SHELLS: AM_RIFLE; if(P->spare[am]>=ammoCap(am)) return false;
+        giveAmmo(P,am, g==1?24: g==2?10: 30); snprintf(m,sizeof m,"Picked up %s",AMMO_NAME[am]); say(m); sfxAt("pickup_ammo",K->p); return true; }
+    if(g>=8){ if(!giveArmour(P,g==8?1:2)) return false; snprintf(m,sizeof m,"Put on the %s",ARMOUR_NAME[P->armourKind]); say(m); sfxAt("pickup_armour",K->p); return true; }
+    int w=GEAR_WEAPON[g], s=W[w].slot, rounds= K->rounds>=0? K->rounds : W[w].mag;
+    if(P->inv[s]==w){ if(W[w].ammo==AM_NONE||P->spare[W[w].ammo]>=ammoCap(W[w].ammo)) return false;
+        giveAmmo(P,W[w].ammo,rounds); snprintf(m,sizeof m,"Took the %s's ammo",W[w].name); say(m); sfxAt("pickup_ammo",K->p); return true; }
+    if(P->inv[s]>=0){ if(P->ai) return false;
+        snprintf(prompt[pi],sizeof prompt[pi],"%s: swap your %s for the %s",P->pad>=0?"A":"E",W[P->inv[s]].name,W[w].name);
+        if(!P->useNow) return false; P->useNow=false;
+        int old=P->inv[s]; Pickup *D=addDrop(P->p,WEAP_PICKUP[old]); if(D) D->rounds=P->mag[old]; }
+    giveWeapon(P,w); P->mag[w]=rounds; snprintf(m,sizeof m,"Picked up the %s",W[w].name); say(m); sfxAt("pickup_weapon",K->p); return true;
+}
+static void doorsClear(void){ ndoors=npicks=npicks0=0; memset(doorIdx,0,sizeof doorIdx); memset(doorAxis,0,sizeof doorAxis); memset(doorSoft,0,sizeof doorSoft); memset(doorClear,0,sizeof doorClear); memset(leafGrid,0,sizeof leafGrid); }
 
 // Back to how the level started (the tiles are restored from tmap0 by resetActors).
 static void doorsReset(void){
     for(int i=0;i<ndoors;i++){ Door *D=&doors[i]; D->locked=D->locked0; D->blocking=true; D->broken=false;
         D->ang=D->angVel=D->angTarget=0; D->slide=D->open=D->target=0; D->clearT=D->noiseT=D->stableT=0;
         D->hp= D->kind==DK_GLASS?240: D->kind==DK_USE?900: D->kind==DK_AUTO?400: 0; }
-    for(int i=0;i<npicks;i++) picks[i].taken=false;
+    npicks=npicks0; for(int i=0;i<npicks;i++) picks[i].taken=false;
     teamCrowbar=false; nTeamKeys=0; doorMsgT=0;
     if(levelMode){ memcpy(ovl,ovl0,sizeof ovl); memcpy(ovlT,ovlT0,sizeof ovlT); }
 }
@@ -193,7 +218,9 @@ static void doorTick(void){
     if(!ndoors&&!npicks) return;
     for(int i=0;i<2;i++){ prompt[i][0]=0; promptProg[i]=0; }
     for(int k=0;k<npicks;k++){ Pickup *K=&picks[k]; if(K->taken) continue;
-        for(int i=0;i<2;i++){ Vector2 d={pl[i].p.x-K->p.x,pl[i].p.y-K->p.y}; if(d.x*d.x+d.y*d.y>14*14) continue;
+        int g=gearKind(K->item);
+        for(int i=0;i<2;i++){ Vector2 d={pl[i].p.x-K->p.x,pl[i].p.y-K->p.y}; if(d.x*d.x+d.y*d.y>14*14||!standing(&pl[i])) continue;
+            if(g>=0){ if(replayMode) continue; if(takeGear(K,g,i)){ K->taken=true; break; } continue; }   // the benchmark leaves gear alone
             K->taken=true; char m[64];
             if(!strcmp(K->item,"crowbar")){ teamCrowbar=true; say("Picked up a crowbar"); sfxAt("pickup_crowbar",K->p); }
             else { sfxAt("pickup_key",K->p); if(nTeamKeys<8) snprintf(teamKeys[nTeamKeys++],16,"%s",K->item); snprintf(m,sizeof m,"Picked up the %s key",K->item); say(m); }
@@ -329,7 +356,9 @@ static void drawDoors(void){
     }
     for(int k=0;k<npicks;k++){ Pickup *K=&picks[k]; if(K->taken) continue;
         float bob=sinf(simT*4+k)*1.0f;
-        drawCellRect(!strcmp(K->item,"crowbar")?CELL_CROWBAR:CELL_KEY,(Rectangle){K->p.x,K->p.y+bob,12,12},v2(6,6),!strcmp(K->item,"crowbar")?35:0,WHITE); }
+        int g=gearKind(K->item);
+        if(g>=0) drawCellRect(CELL_GEAR+g,(Rectangle){K->p.x,K->p.y+bob,12,12},v2(6,6),0,WHITE);
+        else drawCellRect(!strcmp(K->item,"crowbar")?CELL_CROWBAR:CELL_KEY,(Rectangle){K->p.x,K->p.y+bob,12,12},v2(6,6),!strcmp(K->item,"crowbar")?35:0,WHITE); }
 }
 
 // ---- HUD: prompts over the players' heads and pick-up messages

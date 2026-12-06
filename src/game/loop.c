@@ -44,7 +44,7 @@ int main(int argc,char **argv){
     uB_texel=GetShaderLocation(shBright,"texel"); uBl_dir=GetShaderLocation(shBlur,"dir");
     uF_bloom=GetShaderLocation(shFinal,"texBloom"); uF_bloomOn=GetShaderLocation(shFinal,"bloomOn"); uF_grainOn=GetShaderLocation(shFinal,"grainOn"); uF_t=GetShaderLocation(shFinal,"t");
     makeTargets(); for(int cy=0;cy<DCY;cy++) for(int cx=0;cx<DCX;cx++){ rtDec[cy][cx]=LoadRenderTexture((int)(DCH*DS),(int)(DCH*DS)); SetTextureFilter(rtDec[cy][cx].texture,TEXTURE_FILTER_BILINEAR); BeginTextureMode(rtDec[cy][cx]); ClearBackground(BLANK); EndTextureMode(); }
-    tuneInit(); T=TUNE_DEF;   // route is built on the defaults, then the file values take over
+    tuneInit(); weapInit(); T=TUNE_DEF;   // route is built on the defaults, then the file values take over
     if(stressExit) levelArg=NULL;   // the stress test always uses the Light Lab map; the benchmark runs on a level if given one
     { const char *e=getenv("BENCH_FRAMES_TEST"); if(e&&atoi(e)>200) benchFramesN=atoi(e); }
     initWorld(); memcpy(tmap0,tmap,sizeof tmap); resetActors(); if(!levelMode) buildRoute(); else useLevelRoute(); T=tuneFile; resetActors(); curMap=levelMode?levelArg:NULL;
@@ -95,7 +95,7 @@ int main(int argc,char **argv){
             EndDrawing(); WaitTime(0.02); continue; }
         double ts=GetTime();
         replayMode = benchOn||stressOn;
-        tuneTick(replayMode,dt); levelTick(dt); soundTick(replayMode);
+        tuneTick(replayMode,dt); weapTick(replayMode); levelTick(dt); soundTick(replayMode);
         if(replayMode){ simStep(mouseWorld); acc=0; }   // timedemo: exactly one game step per drawn frame
         else { acc+=dt; int steps=0; while(acc>=STEP && steps<4){ simStep(mouseWorld); acc-=STEP; steps++; } if(steps==4) acc=0; }
         tSimCPU=GetTime()-ts;
@@ -103,9 +103,10 @@ int main(int argc,char **argv){
 
         // camera: midpoint of both players, players kept on screen
         Vector2 mid={(pl[0].p.x+pl[1].p.x)*0.5f,(pl[0].p.y+pl[1].p.y)*0.5f};
+        if(pl[0].out!=pl[1].out) mid=pl[pl[0].out?1:0].p;   // one player gone: follow the other
         simCam.x=clampf(mid.x-VW/2,0,WORLD_W-VW); simCam.y=clampf(mid.y-VH/2,0,WORLD_H-VH);
         { float zs2=IW/(float)VW; cam.x=floorf(simCam.x*zs2)/zs2; cam.y=floorf(simCam.y*zs2)/zs2; }
-        for(int i=0;i<2;i++){ pl[i].p.x=clampf(pl[i].p.x,simCam.x+10,simCam.x+VW-10); pl[i].p.y=clampf(pl[i].p.y,simCam.y+10,simCam.y+VH-10); }
+        for(int i=0;i<2;i++) if(!pl[i].out){ pl[i].p.x=clampf(pl[i].p.x,simCam.x+10,simCam.x+VW-10); pl[i].p.y=clampf(pl[i].p.y,simCam.y+10,simCam.y+VH-10); }
 
         stampAll();
         renderWorld();
@@ -158,7 +159,7 @@ int main(int argc,char **argv){
             DrawText("D-pad: move/change  A: select  B: close",x+pad,y+h-fs,fs-8,(Color){150,150,150,255}); }
         double prFinal=0; if(probe){ gpuSync(); prFinal=GetTime()-prT0; }
         if(stressOn) drawStressOverlay(sw,sh);
-        drawLevelHud(sw,sh); drawTuneToast(sw,sh);
+        drawCombatHud(sw,sh); drawLevelHud(sw,sh); drawTuneToast(sw,sh);
         cpuMs=(float)((GetTime()-fstart)*1000);
         double tsw=GetTime(); EndDrawing(); double tEnd=GetTime(), swapMs=(tEnd-tsw)*1000; static double prevEnd=0; float selfDt=prevEnd>0?(float)(tEnd-prevEnd):dt; prevEnd=tEnd;
 

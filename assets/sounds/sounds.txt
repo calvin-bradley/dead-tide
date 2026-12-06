@@ -45,4 +45,20 @@ pickup_crowbar     pickup_crowbar.wav                                  0.60  0.0
 torch_click        torch_click.wav                                     0.50  0.05   2   150
 distant_siren      distant_siren.wav                                   0.35  0.06   1     0
 distant_dog        distant_dog.wav                                     0.30  0.10   1     0
+shotgun_shot       shotgun_1.wav,shotgun_2.wav                         1.00  0.05   4  1000
+dry_fire           dry_fire.wav                                        0.50  0.05   2   150
+weapon_switch      weapon_switch.wav                                   0.45  0.05   2   150
+melee_swing        melee_swing.wav                                     0.50  0.10   2   200
+melee_hit          melee_hit_1.wav,melee_hit_2.wav                     0.70  0.10   3   300
+player_hurt        hurt_1.wav,hurt_2.wav,hurt_3.wav                    0.70  0.06   2     0
+armour_hit         armour_hit.wav                                      0.60  0.08   2     0
+player_down        player_down.wav                                     0.80  0.03   1     0
+player_revive      player_revive.wav                                   0.60  0.00   1     0
+player_die         player_die.wav                                      0.80  0.02   1     0
+medkit             medkit.wav                                          0.50  0.03   1     0
+game_over          game_over.wav                                       0.70  0.00   1     0
+pickup_ammo        pickup_ammo.wav                                     0.55  0.05   1     0
+pickup_medkit      pickup_medkit.wav                                   0.55  0.03   1     0
+pickup_armour      pickup_armour.wav                                   0.60  0.03   1     0
+pickup_weapon      pickup_weapon.wav                                   0.60  0.03   1     0
 # ambience_night.wav loops in the background (replace the file to change it)

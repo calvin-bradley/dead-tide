@@ -2,8 +2,12 @@
 
 static void levelTick(float dt){
     if(!levelMode || replayMode) return;
-    if(lvExitT==0 && lvHasExit && CheckCollisionPointRec(pl[0].p,(Rectangle){lvExit.x-10,lvExit.y-10,lvExit.width+20,lvExit.height+20})){ lvExitT=0.001f; printf("Level: exit reached after %.0f s\n",simT); }
+    Rectangle ex={lvExit.x-10,lvExit.y-10,lvExit.width+20,lvExit.height+20};
+    if(lvExitT==0 && lvHasExit && gameOverT==0){ for(int i=0;i<2;i++) if(standing(&pl[i])&&CheckCollisionPointRec(pl[i].p,ex)){ lvExitT=0.001f; printf("Level: exit reached after %.0f s\n",simT); break; } }
     if(lvExitT>0){ lvExitT+=dt; if(lvExitT>5){ resetActors(); } }   // for now: show the banner, then restart the level
+    if(gameOverT>90){ bool again=IsKeyPressed(KEY_ENTER)||(pl[0].ai&&pl[1].ai&&gameOverT>300);
+        for(int i=0;i<npads;i++) if(PRESSED(i,a)||PRESSED(i,start)) again=true;
+        if(again) resetActors(); }
 }
 
 static void drawLevelHud(int sw,int sh){

@@ -11,7 +11,7 @@
  "tilewidth": 32,
  "tileheight": 32,
  "nextlayerid": 5,
- "nextobjectid": 122,
+ "nextobjectid": 134,
  "tilesets": [
   {
    "firstgid": 1,
@@ -18872,6 +18872,234 @@
        "name": "order",
        "type": "int",
        "value": 25
+      }
+     ]
+    },
+    {
+     "id": 122,
+     "name": "",
+     "type": "pickup",
+     "x": 512.0,
+     "y": 640.0,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "point": true,
+     "properties": [
+      {
+       "name": "item",
+       "type": "string",
+       "value": "shotgun"
+      }
+     ]
+    },
+    {
+     "id": 123,
+     "name": "",
+     "type": "pickup",
+     "x": 512.0,
+     "y": 816.0,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "point": true,
+     "properties": [
+      {
+       "name": "item",
+       "type": "string",
+       "value": "shells"
+      }
+     ]
+    },
+    {
+     "id": 124,
+     "name": "",
+     "type": "pickup",
+     "x": 816.0,
+     "y": 576.0,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "point": true,
+     "properties": [
+      {
+       "name": "item",
+       "type": "string",
+       "value": "medkit"
+      }
+     ]
+    },
+    {
+     "id": 125,
+     "name": "",
+     "type": "pickup",
+     "x": 1136.0,
+     "y": 256.0,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "point": true,
+     "properties": [
+      {
+       "name": "item",
+       "type": "string",
+       "value": "vest"
+      }
+     ]
+    },
+    {
+     "id": 126,
+     "name": "",
+     "type": "pickup",
+     "x": 1152.0,
+     "y": 816.0,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "point": true,
+     "properties": [
+      {
+       "name": "item",
+       "type": "string",
+       "value": "ammo_pistol"
+      }
+     ]
+    },
+    {
+     "id": 127,
+     "name": "",
+     "type": "pickup",
+     "x": 464.0,
+     "y": 1216.0,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "point": true,
+     "properties": [
+      {
+       "name": "item",
+       "type": "string",
+       "value": "riot_armour"
+      }
+     ]
+    },
+    {
+     "id": 128,
+     "name": "",
+     "type": "pickup",
+     "x": 672.0,
+     "y": 1504.0,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "point": true,
+     "properties": [
+      {
+       "name": "item",
+       "type": "string",
+       "value": "medkit"
+      }
+     ]
+    },
+    {
+     "id": 129,
+     "name": "",
+     "type": "pickup",
+     "x": 464.0,
+     "y": 960.0,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "point": true,
+     "properties": [
+      {
+       "name": "item",
+       "type": "string",
+       "value": "medkit"
+      }
+     ]
+    },
+    {
+     "id": 130,
+     "name": "",
+     "type": "pickup",
+     "x": 1456.0,
+     "y": 1216.0,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "point": true,
+     "properties": [
+      {
+       "name": "item",
+       "type": "string",
+       "value": "ammo_rifle"
+      }
+     ]
+    },
+    {
+     "id": 131,
+     "name": "",
+     "type": "pickup",
+     "x": 1664.0,
+     "y": 1568.0,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "point": true,
+     "properties": [
+      {
+       "name": "item",
+       "type": "string",
+       "value": "shells"
+      }
+     ]
+    },
+    {
+     "id": 132,
+     "name": "",
+     "type": "pickup",
+     "x": 1248.0,
+     "y": 1280.0,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "point": true,
+     "properties": [
+      {
+       "name": "item",
+       "type": "string",
+       "value": "rifle"
+      }
+     ]
+    },
+    {
+     "id": 133,
+     "name": "",
+     "type": "pickup",
+     "x": 1744.0,
+     "y": 192.0,
+     "width": 0,
+     "height": 0,
+     "rotation": 0,
+     "visible": true,
+     "point": true,
+     "properties": [
+      {
+       "name": "item",
+       "type": "string",
+       "value": "ammo_pistol"
       }
      ]
     }

@@ -74,16 +74,18 @@ def hue_shift_green(im, target_rgb):
 
 # ------------------------------------------------------------ survivors
 def survivor(prefix, recolor=None):
-    for weapon in ['rifle', 'handgun']:
-        for anim in ['idle', 'move', 'shoot', 'reload']:
+    for weapon in ['rifle', 'handgun', 'shotgun', 'knife']:
+        for anim in ['idle', 'move', 'shoot', 'reload', 'meleeattack']:
+            if not os.path.isdir(S + f'{weapon}/{anim}'): continue   # the knife has no shoot or reload
             fr = load_anim(f'{weapon}/{anim}')
             piv = head_pivot(fr[0])
             if anim in ('idle', 'move', 'reload'): fr = fr[::2] if len(fr) >= 20 else fr  # 10 frames is plenty at this size
+            if anim == 'meleeattack': fr = fr[::2]   # 8 frames
             out = []; pv = []
             for f in fr:
                 if recolor: f = recolor(f)
                 out.append(scaled(f)); pv.append((piv[0] * SCALE, piv[1] * SCALE))
-            pack(f'{prefix}_{weapon}_{anim}', out, pv)
+            pack(f'{prefix}_{weapon}_{"melee" if anim == "meleeattack" else anim}', out, pv)
 
 survivor('p1')
 survivor('p2', lambda im: hue_shift_green(im, (60, 92, 150)))

@@ -44,12 +44,20 @@ WHAT CAME IN v0.3
 CONTROLS (pad)
 Left stick       move
 Right stick      aim
-RT or RB         fire
+RT               fire (with the knife out: swing it)
+LB               melee (gun butt, or the knife)
+X                reload
+RB / D-pad L R   change weapon
+A                use: doors, windows, swap a gun on the floor, hold to revive your partner
+                 (or to get yourself up when you're down)
+B                jump / vault a broken window
+D-pad down       hold to use a medkit
 Y                torch on/off
 START            options panel
 SELECT           stats overlay on/off
 START+SELECT     hold 1 second to quit (hotkey+start also quits)
-Keyboard: WASD, mouse aim, left click fire, F torch, Tab options, F1 stats.
+Keyboard: WASD, mouse aim, left click fire, right click or V melee, R reload, Q / mouse wheel / 1 2 3 change
+weapon, E use, Space jump, H medkit, F torch, Tab options, F1 stats.
 
 With no pads plugged in both players are CPU and it plays itself.
 

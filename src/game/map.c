@@ -21,6 +21,7 @@ enum { F_CARPET=0, F_TILE, F_WOOD, F_CONCRETE };   // Light Lab floors; levels u
 #define CELL_FRAME 465     /* white window / shop door frame */
 #define CELL_OUTLINE 466   /* wall outline (dark) and rim (faint light edge) */
 #define CELL_RIM 467
+#define CELL_GEAR 468     /* medkit, pistol ammo, shells, rifle ammo, pistol, shotgun, rifle, knife, vest, riot armour */
 #define CELL_MARK 504   /* markings and clutter, drawn over the floor */
 // Up to two marking tiles per cell: atlas cell (0 = none) and turn (bits 0-1: quarter turns clockwise, bit 2: mirrored)
 static unsigned short ovl[2][MH][MW]; static unsigned char ovlT[2][MH][MW];

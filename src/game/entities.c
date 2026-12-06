@@ -1,8 +1,11 @@
 // DEAD TIDE: entities (part of the unity build, included by src/main.c)
 // ------------------------------------------------------------------ entities
-typedef struct { Vector2 p; float ang, speed, anim; int hp, var, hit, dead, runner; float wander; int aware; float burn; int attackT, climbT; Vector2 pp; } Zombie;
+typedef struct { Vector2 p; float ang, speed, anim, hp; int var, hit, dead, runner; float wander; int aware; float burn; int attackT, climbT; Vector2 pp; } Zombie;
 static Zombie zs[MAXZ]; static int nz=300, nzActive;
-typedef struct { Vector2 p, vel; float aim, aimT; int cd, pad; bool ai, torch, human; Color col; int target; int retarget; float fireHeld; int weapon, ammo, reload, shootT; float animT, feetT, moveAng; bool moving; Vector2 aimPt; bool aimBarrel; int hp, maxHp;  bool useNow, useHeld; float useT; int climbT, vaultT, vaultDur, jumpCD, stuckT; Vector2 pp, vaultFrom, vaultTo, aiPrev;} Player;
+typedef struct { Vector2 p, vel; float aim, aimT; int cd, pad; bool ai, torch, human; Color col; int target; int retarget; float fireHeld; int weapon, ammo, reload, shootT; float animT, feetT, moveAng; bool moving; Vector2 aimPt; bool aimBarrel; float hp, maxHp;  bool useNow, useHeld; float useT; int climbT, vaultT, vaultDur, jumpCD, stuckT; Vector2 pp, vaultFrom, vaultTo, aiPrev;
+    // inventory and health (weapons.c, combat.c)
+    int inv[3], slot, mag[4], spare[4], medkits, armourKind; float armour;
+    bool downed, out; float bleed, reviveP, healP; int selfRevives, meleeT, meleeCD, hurtT, switchT, meleeHit; } Player;
 static Player pl[2];
 typedef struct { Vector2 p,v; int life; } Part; static Part parts[MAXP]; static int nparts;
 typedef struct { int kind; Vector2 p; float rot, size; int var; Color c; } Stamp; static Stamp stamps[MAXSTAMP]; static int nstamps;

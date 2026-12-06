@@ -294,6 +294,16 @@
  <tile id="465" type="(object art) window frame"/>
  <tile id="466" type="(engine) wall outline"/>
  <tile id="467" type="(engine) wall rim"/>
+ <tile id="468" type="(object art) medkit"/>
+ <tile id="469" type="(object art) pistol ammo"/>
+ <tile id="470" type="(object art) shotgun shells"/>
+ <tile id="471" type="(object art) rifle ammo"/>
+ <tile id="472" type="(object art) pistol"/>
+ <tile id="473" type="(object art) shotgun"/>
+ <tile id="474" type="(object art) rifle"/>
+ <tile id="475" type="(object art) knife"/>
+ <tile id="476" type="(object art) light vest"/>
+ <tile id="477" type="(object art) riot armour"/>
  <tile id="504" type="mark: centre line dash"/>
  <tile id="505" type="mark: lane line dash"/>
  <tile id="506" type="mark: solid line, middle"/>
