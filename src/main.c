@@ -11,6 +11,10 @@
 #include <stdlib.h>
 #include <string.h>
 #include <ctype.h>
+#include <time.h>
+#ifndef GIT_REV
+#define GIT_REV "dev"
+#endif
 
 #define TS 16
 #define MW 96

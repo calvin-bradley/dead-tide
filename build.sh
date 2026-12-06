@@ -14,7 +14,8 @@ cd "$(dirname "$0")"
 D=deps
 [ -d $D/ray-x64 ] || { echo "Run ./setup_deps.sh first"; exit 1; }
 mkdir -p build
-INC="-I$D/raylib/src -I$D/sdl-arm-inst/include/SDL2"
+REV="-DGIT_REV=\"$(git rev-parse --short HEAD 2>/dev/null || echo dev)$(git diff --quiet 2>/dev/null || echo +)\""
+INC="$REV -I$D/raylib/src -I$D/sdl-arm-inst/include/SDL2"
 SRC="src/*.c"
 
 levels() { python3 tools/level.py; }   # levels/*.tmj (Tiled) -> assets/levels/*.lvl
