@@ -49,6 +49,8 @@ static void drawPart(int cell,Rectangle srcFrac,Rectangle dst){   // part of a c
 // Floor under a thin wall: each quarter takes the floor of the room it faces, so floors change under the wall's middle.
 static bool hasFloor(int x,int y){ int t=tileAt(x,y); return t!=T_WALL&&t!=T_TWALL&&x>=0&&y>=0&&x<MW&&y<MH; }
 static void drawThinFloor(int tx,int ty){
+    // Each quarter takes the floor of the room it faces: a wall running up/down splits left/right, one running
+    // across splits top/bottom (same as doorways, so they line up), and corners take the inside of the corner.
     int m=twMask[ty][tx]; bool vert=(m&5)!=0, horiz=(m&10)!=0;
     for(int q=0;q<4;q++){ int dx=(q&1)?1:-1, dy=(q&2)?1:-1;
         int c[3][2];
@@ -58,6 +60,22 @@ static void drawThinFloor(int tx,int ty){
         int sx=tx, sy=ty; for(int k=0;k<3;k++) if(hasFloor(c[k][0],c[k][1])){ sx=c[k][0]; sy=c[k][1]; break; }
         float fx=(q&1)?0.5f:0, fy=(q&2)?0.5f:0;
         drawPart(floorCell(sx,sy),(Rectangle){fx,fy,0.5f,0.5f},(Rectangle){tx*TS+fx*TS,ty*TS+fy*TS,TS*0.5f,TS*0.5f}); }
+}
+// A doorway in a thin wall line, between rooms with different floors: split it along the wall line too,
+// so the floor changes under the door, not at the tile edge. Returns false if this tile isn't one.
+static bool nearThinWall(int x,int y,int dx,int dy){   // a thin wall within 4 tiles, running along this direction
+    for(int k=1;k<=4;k++){ int px=x+dx*k, py=y+dy*k, t=tileAt(px,py);
+        if(t==T_TWALL){ int m=twMask[py][px]; return dx? ((m&10)||!(m&5)) : ((m&5)||!(m&10)); }
+        if(t!=T_FLOOR) return false; }
+    return false; }
+static bool drawDoorwayFloor(int x,int y){
+    if(hasFloor(x,y-1)&&hasFloor(x,y+1)&&ftype[y-1][x]!=ftype[y+1][x]&&(nearThinWall(x,y,-1,0)||nearThinWall(x,y,1,0))){
+        drawPart(floorCell(x,y-1),(Rectangle){0,0,1,0.5f},(Rectangle){x*TS,y*TS,TS,TS*0.5f});
+        drawPart(floorCell(x,y+1),(Rectangle){0,0.5f,1,0.5f},(Rectangle){x*TS,y*TS+TS*0.5f,TS,TS*0.5f}); return true; }
+    if(hasFloor(x-1,y)&&hasFloor(x+1,y)&&ftype[y][x-1]!=ftype[y][x+1]&&(nearThinWall(x,y,0,-1)||nearThinWall(x,y,0,1))){
+        drawPart(floorCell(x-1,y),(Rectangle){0,0,0.5f,1},(Rectangle){x*TS,y*TS,TS*0.5f,TS});
+        drawPart(floorCell(x+1,y),(Rectangle){0.5f,0,0.5f,1},(Rectangle){x*TS+TS*0.5f,y*TS,TS*0.5f,TS}); return true; }
+    return false;
 }
 static void drawThinWall(int tx,int ty){
     const float B[4]={0,TW0,TW1,TS};
@@ -115,7 +133,7 @@ static void renderWorld(void){
     int x0=(int)(cam.x/TS)-1, y0=(int)(cam.y/TS)-1, x1=x0+VW/TS+3, y1=y0+VH/TS+3;
     if(x0<0)x0=0; if(y0<0)y0=0; if(x1>MW)x1=MW; if(y1>MH)y1=MH;
     BeginShaderMode(shLit); bindLit(0,0);
-    for(int y=y0;y<y1;y++) for(int x=x0;x<x1;x++){ int t=tmap[y][x]; if(t==T_WALL) continue; if(t==T_TWALL) drawThinFloor(x,y); else drawTile(floorCell(x,y),x*TS,y*TS); }
+    for(int y=y0;y<y1;y++) for(int x=x0;x<x1;x++){ int t=tmap[y][x]; if(t==T_WALL) continue; if(t==T_TWALL) drawThinFloor(x,y); else if(!(levelMode&&drawDoorwayFloor(x,y))) drawTile(floorCell(x,y),x*TS,y*TS); }
     for(int k=0;k<2;k++) for(int y=y0;y<y1;y++) for(int x=x0;x<x1;x++) if(ovl[k][y][x]) drawTileTurned(ovl[k][y][x],x*TS,y*TS,ovlT[k][y][x]);
     for(int cy=(int)(cam.y/DCH);cy<=(int)((cam.y+VH)/DCH)&&cy<DCY;cy++) for(int cx=(int)(cam.x/DCH);cx<=(int)((cam.x+VW)/DCH)&&cx<DCX;cx++)
         if(decUsed[cy][cx]) DrawTexturePro(rtDec[cy][cx].texture,(Rectangle){0,0,DCH*DS,-DCH*DS},(Rectangle){(float)cx*DCH,(float)cy*DCH,DCH,DCH},v2(0,0),0,WHITE);
