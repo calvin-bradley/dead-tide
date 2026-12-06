@@ -232,7 +232,8 @@ static void updatePlayer(int idx,float scale,Vector2 mouseWorld){
     if(menuOpen) jumpNow=false;
         if(P->ai&&getenv("AUTOJUMP")&&frameNo%50==0) jumpNow=true;   // test hook
         if(jumpNow && P->jumpCD<=0 && P->vaultT==0 && tryVault(P)) jumpNow=false;   // next to a smashed window: vault instead
-        if(jumpNow && P->jumpCD<=0){ Vector2 d= lenv(mv)>0.2f? v2(mv.x/lenv(mv),mv.y/lenv(mv)) : v2(cosf(P->aim),sinf(P->aim));
+        if(jumpNow && P->jumpCD<=0 && lenv(mv)<=0.2f){ P->vaultFrom=P->vaultTo=P->p; P->vaultDur=P->vaultT=16; P->jumpCD=24; jumpNow=false; }   // standing still: hop on the spot
+        if(jumpNow && P->jumpCD<=0){ Vector2 d=v2(mv.x/lenv(mv),mv.y/lenv(mv));   // moving: jump the way you're going
             // as far as it can go (up to 30) over floor and low stuff, landing somewhere clear; never through walls
             float best=0; Vector2 bd=d;
             static const float tryA[7]={0,0.25f,-0.25f,0.5f,-0.5f,0.8f,-0.8f};   // straight on first, then a little either side
