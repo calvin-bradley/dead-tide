@@ -43,7 +43,13 @@ FLICKER = {'none': 0, 'bulb': 1, 'neon': 2, 'fire': 3, 'screen': 4}
 DEFAULTS = {   # must match levels/dead-tide.tiled-project, because Tiled leaves out values equal to the default
     'light': {'radius': 280.0, 'color': '#ffffd9a0', 'intensity': 1.0, 'flicker': 'none'},
     'zombies': {'count': 10},
+    'door': {'kind': 'swing', 'locked': False, 'key': ''},
+    'window': {},
+    'garage': {'kind': 'roller', 'locked': False, 'key': ''},
+    'pickup': {'item': 'crowbar'},
 }
+DOOR_KIND = {'swing': 0, 'use': 1}
+GARAGE_KIND = {'roller': 3, 'upandover': 4, 'up-and-over': 4}
 
 
 def props(o, kind):
@@ -114,6 +120,24 @@ def convert(path):
                     if w < 1 or h < 1:
                         fail('zombies object at %.0f,%.0f needs to be a rectangle' % (o['x'], o['y']))
                     objs.append('zombies %.1f %.1f %.1f %.1f %d' % (x, y, w, h, int(p['count'])))
+                elif kind in ('door', 'window', 'garage'):
+                    tx0, ty0 = int(o['x'] // 32 + 0.02), int(o['y'] // 32 + 0.02)
+                    tw = max(1, int(round(o.get('width', 32) / 32))); th = max(1, int(round(o.get('height', 32) / 32)))
+                    if tw > th: axis = 1
+                    elif th > tw: axis = 2
+                    else:   # one tile: the door runs along the wall it sits in
+                        left = solid[ty0][tx0 - 1] if tx0 > 0 else '#'
+                        right = solid[ty0][tx0 + 1] if tx0 + 1 < W else '#'
+                        axis = 1 if (left != '.' or right != '.') else 2
+                    ln = tw if axis == 1 else th
+                    k = 2 if kind == 'window' else (DOOR_KIND if kind == 'door' else GARAGE_KIND).get(str(p.get('kind', '')).lower(), 0 if kind == 'door' else 3)
+                    key = str(p.get('key', '') or '-').replace(' ', '_')
+                    objs.append('door %d %d %d %d %d %d %s' % (k, tx0, ty0, ln, axis, 1 if p.get('locked') else 0, key))
+                    for i2 in range(ln):   # the door replaces any wall painted under it
+                        cx, cy = tx0 + (i2 if axis == 1 else 0), ty0 + (i2 if axis == 2 else 0)
+                        if 0 <= cx < W and 0 <= cy < H: solid[cy][cx] = '.'
+                elif kind == 'pickup':
+                    objs.append('pickup %.1f %.1f %s' % (cx, cy, str(p['item']).strip().replace(' ', '_') or 'crowbar'))
                 elif kind == 'exit':
                     if w < 1 or h < 1:
                         fail('exit object needs to be a rectangle')

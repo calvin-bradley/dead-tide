@@ -251,13 +251,6 @@ def thin_icon():   # what Tiled shows: a post with faint arms (the game joins it
     t[10:22, :] = top[10:22, :] * [1, 1, 1, 0.45]; t[:, 10:22] = top[:, 10:22] * [1, 1, 1, 0.45]; t[10:22, 10:22] = top[10:22, 10:22]
     return t
 
-SOLIDS = [  # cell 448 onwards: (name, painter or (column, row) in art-src/props32.png)
-    ('wall', wall_top), ('wall face (automatic)', brick_face),
-    ('arcade cabinet', (11, 0)), ('crate (burns)', (12, 0)), ('counter', (13, 0)), ('table', (14, 0)),
-    ('barrel', (15, 0)), ('explosive barrel', (15, 1)), ('rubble (automatic)', (12, 1)),
-    ('thin wall (joins up by itself)', lambda v: thin_icon()),
-]
-
 # ------------------------------------------------------------------ markings and clutter (see-through, drawn over floors)
 # Drawn for a road running left to right; rotate and flip them in Tiled (Z, X, Y keys) for other directions.
 from PIL import ImageDraw, ImageFilter
@@ -275,6 +268,51 @@ def finish(im, wear=0.25, blur=0.0):
         n = R.random((TP, TP)) * 0.5 + pnoise(1.5) * 0.5
         a[..., 3] *= np.clip(1 - wear + wear * 1.6 * n, 0, 1)
     return a
+
+def rgba(t, a=1.0): return np.concatenate([t, np.full((TP, TP, 1), a, np.float32)], 2)
+def door_leaf():      # drawn stretched along the door: planks run along it
+    t = base((128, 90, 56), 0.05, 0.06, 6)
+    for y in range(0, TP, 8): t[y] *= 0.7
+    t[:2] *= 0.6; t[-2:] *= 0.6
+    return rgba(t)
+def glass(broken):
+    t = np.zeros((TP, TP, 4), np.float32); t[..., :3] = np.array([0.62, 0.78, 0.86]); t[..., 3] = 0.55
+    t[:, :, :3] *= (0.9 + 0.2 * pnoise(3))[..., None]
+    t[:3, :, :3] = 0.35; t[:3, :, 3] = 1; t[-3:, :, :3] = 0.35; t[-3:, :, 3] = 1      # frame edges
+    if broken:
+        for x in range(TP):
+            h = int(abs(np.sin(x * 1.7) * 6) + R.integers(0, 4))
+            t[3 + h:TP - 3 - int(R.integers(0, 6)), x, 3] = 0                          # jagged gap in the middle
+    return t
+def shutter():
+    t = base((140, 146, 150), 0.05, 0.08, 6)
+    for x in range(0, TP, 3): t[:, x] *= 0.72
+    return rgba(t)
+def upover():
+    t = base((176, 176, 168), 0.04, 0.08, 6)
+    for x in range(0, TP, 8): t[:, x] *= 0.8
+    return rgba(t)
+def crowbar():
+    im, d = canvas(); d.line(S(4, 26, 26, 6), fill=(190, 40, 30, 255), width=3 * SS); d.arc(S(20, 2, 30, 12), 270, 90, fill=(190, 40, 30, 255), width=3 * SS)
+    return finish(im, 0)
+def key_icon():
+    im, d = canvas(); g = (230, 190, 60, 255)
+    d.ellipse(S(4, 10, 16, 22), outline=g, width=3 * SS); d.line(S(15, 16, 29, 16), fill=g, width=3 * SS)
+    d.line(S(24, 16, 24, 21), fill=g, width=2 * SS); d.line(S(28, 16, 28, 21), fill=g, width=2 * SS)
+    return finish(im, 0)
+
+SOLIDS = [  # cell 448 onwards: (name, painter or (column, row) in art-src/props32.png)
+    ('wall', wall_top), ('wall face (automatic)', brick_face),
+    ('arcade cabinet', (11, 0)), ('crate (burns)', (12, 0)), ('counter', (13, 0)), ('table', (14, 0)),
+    ('barrel', (15, 0)), ('explosive barrel', (15, 1)), ('rubble (automatic)', (12, 1)),
+    ('thin wall (joins up by itself)', lambda v: thin_icon()),
+    ('(object art) door leaf', lambda v: door_leaf()), ('(object art) glass', lambda v: glass(False)),
+    ('(object art) smashed glass', lambda v: glass(True)), ('(object art) roller shutter', lambda v: shutter()),
+    ('(object art) up-and-over door', lambda v: upover()), ('(object art) crowbar', lambda v: crowbar()),
+    ('(object art) key', lambda v: key_icon()),
+]
+
+
 
 def paint(col, shapes, wear=0.25):
     im, d = canvas()

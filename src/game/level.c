@@ -4,6 +4,8 @@
 //   DTLEVEL 1 / name ... / size W H
 //   H rows of W cells "Sffv": S solid (. floor  # wall  A arcade  C crate  N counter  T table  B barrel  X explosive barrel  W thin wall),
 //                            ff floor type in hex (tools/tile_forge.py FLOORS), v variant 0-7
+//   door kind x y len axis locked key   (kind 0 swing, 1 use, 2 window, 3 roller shutter, 4 up-and-over; axis 1 across, 2 up-down; key "-" = none)
+//   pickup x y item                     (item: crowbar, or a key name)
 //   mark x y cell turn  (a marking tile: atlas cell, quarter turns clockwise + 4 if mirrored)
 //   player N x y | light x y radius r g b intensity flicker | zombies x y w h count | exit x y w h
 // Positions and sizes are in game units (16 per tile).
@@ -16,13 +18,14 @@ static ZArea zAreas[MAXZA]; static int nzAreas, lvZombies;
 static Rectangle lvExit; static bool lvHasExit;
 static float lvExitT;            // seconds since a player reached the exit (0 = not yet)
 
+static void doorsClear(void); static void addDoor(int kind,int x,int y,int len,int axis,bool locked,const char *key); static void addPickup(Vector2 p,const char *item);
 static bool loadLevel(const char *name){
     char path[1024]; snprintf(path,sizeof path,"%sassets/levels/%s.lvl",GetApplicationDirectory(),name);
     FILE *f=fopen(path,"r"); if(!f){ printf("Level: can't open %s\n",path); return false; }
     char line[8192]; int W=0,H=0,row=0; nzAreas=0; lvZombies=0; lvHasExit=false; lvHasStart[0]=lvHasStart[1]=false;
     snprintf(levelName,sizeof levelName,"%s",name);
     for(int y=0;y<MH;y++) for(int x=0;x<MW;x++){ tmap[y][x]=T_WALL; ftype[y][x]=F_CONCRETE; fvar[y][x]=0; }
-    memset(ovl,0,sizeof ovl); memset(ovlT,0,sizeof ovlT);
+    memset(ovl,0,sizeof ovl); memset(ovlT,0,sizeof ovlT); doorsClear();
     if(!fgets(line,sizeof line,f)||strncmp(line,"DTLEVEL 2",9)){ printf("Level: %s is not a version 2 level file (run ./build.sh levels)\n",path); fclose(f); return false; }
     while(fgets(line,sizeof line,f)){
         float a,b,c,d,e,g,h,k; int n,fl;
@@ -38,6 +41,9 @@ static bool loadLevel(const char *name){
             row++; }
         else if(!strncmp(line,"mark ",5)){ int mx,my,mc,mt; if(sscanf(line+5,"%d %d %d %d",&mx,&my,&mc,&mt)==4 && mx>=0&&my>=0&&mx<MW&&my<MH){
                 int k= ovl[0][my][mx]?1:0; ovl[k][my][mx]=(unsigned short)mc; ovlT[k][my][mx]=(unsigned char)mt; } }
+        else if(!strncmp(line,"door ",5)){ int dk,dx,dy,dl,da,lk; char key[32]="-";
+            if(sscanf(line+5,"%d %d %d %d %d %d %31s",&dk,&dx,&dy,&dl,&da,&lk,key)>=6) addDoor(dk,dx,dy,dl,da,lk!=0,strcmp(key,"-")?key:""); }
+        else if(!strncmp(line,"pickup ",7)){ char it[32]; if(sscanf(line+7,"%f %f %31s",&a,&b,it)==3) addPickup(v2(a,b),it); }
         else if(sscanf(line,"player %d %f %f",&n,&a,&b)==3 && n>=1 && n<=2){ lvStart[n-1]=v2(a,b); lvHasStart[n-1]=true; }
         else if(sscanf(line,"light %f %f %f %f %f %f %f %d",&a,&b,&c,&d,&e,&g,&h,&fl)==8){
             addLight(v2(a,b),c,(Vector3){d,e,g},h, fl==2?LK_NEON: fl==4?LK_SCREEN: LK_LAMP, fl); }

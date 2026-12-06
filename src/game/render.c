@@ -159,9 +159,10 @@ static void renderWorld(void){
         if(t==T_WALL) drawTile((tileAt(x,y+1)!=T_WALL)?CELL_FACE:CELL_WALL,x*TS,y*TS);
         else if(t==T_TWALL) drawThinWall(x,y); }
     rlDrawRenderBatchActive(); bindLit(0.5f,0.16f);                                      // props: lit like the room
-    for(int y=y0;y<y1;y++) for(int x=x0;x<x1;x++){ int t=tmap[y][x]; if(t==T_FLOOR||t==T_WALL||t==T_TWALL) continue;
+    for(int y=y0;y<y1;y++) for(int x=x0;x<x1;x++){ int t=tmap[y][x]; if(t==T_FLOOR||t==T_WALL||isStrip(t)) continue;
         if(t==T_XBARREL) drawTile(CELL_XBARREL,x*TS,y*TS);
         else drawTile(CELL_PROP+(t-T_CAB),x*TS,y*TS); }
+    drawDoors();
     EndShaderMode();
     drawWallOutlines((Rectangle){x0*TS,y0*TS,(x1-x0)*TS,(y1-y0)*TS});
     // sprites

@@ -284,6 +284,13 @@
  <tile id="455" type="explosive barrel"/>
  <tile id="456" type="rubble (automatic)"/>
  <tile id="457" type="thin wall (joins up by itself)"/>
+ <tile id="458" type="(object art) door leaf"/>
+ <tile id="459" type="(object art) glass"/>
+ <tile id="460" type="(object art) smashed glass"/>
+ <tile id="461" type="(object art) roller shutter"/>
+ <tile id="462" type="(object art) up-and-over door"/>
+ <tile id="463" type="(object art) crowbar"/>
+ <tile id="464" type="(object art) key"/>
  <tile id="504" type="mark: centre line dash"/>
  <tile id="505" type="mark: lane line dash"/>
  <tile id="506" type="mark: solid line, middle"/>

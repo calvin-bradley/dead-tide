@@ -3,21 +3,213 @@
     "commands": [],
     "compatibilityVersion": 1100,
     "extensionsPath": "extensions",
-    "folders": ["."],
+    "folders": [
+        "."
+    ],
     "properties": [],
     "propertyTypes": [
-        { "id": 1, "name": "Flicker", "type": "enum", "storageType": "string", "valuesAsFlags": false,
-          "values": ["none", "bulb", "neon", "fire", "screen"] },
-        { "id": 2, "name": "light", "type": "class", "useAs": ["object"], "color": "#ffffd040", "drawFill": true,
-          "members": [
-            { "name": "radius", "type": "float", "value": 280 },
-            { "name": "color", "type": "color", "value": "#ffffd9a0" },
-            { "name": "intensity", "type": "float", "value": 1 },
-            { "name": "flicker", "type": "string", "propertyType": "Flicker", "value": "none" } ] },
-        { "id": 3, "name": "zombies", "type": "class", "useAs": ["object"], "color": "#ffd04040", "drawFill": true,
-          "members": [ { "name": "count", "type": "int", "value": 10 } ] },
-        { "id": 4, "name": "player1", "type": "class", "useAs": ["object"], "color": "#ffe0b423", "drawFill": true, "members": [] },
-        { "id": 5, "name": "player2", "type": "class", "useAs": ["object"], "color": "#ff2fa3a0", "drawFill": true, "members": [] },
-        { "id": 6, "name": "exit", "type": "class", "useAs": ["object"], "color": "#ff40d060", "drawFill": true, "members": [] }
+        {
+            "id": 1,
+            "name": "Flicker",
+            "type": "enum",
+            "storageType": "string",
+            "valuesAsFlags": false,
+            "values": [
+                "none",
+                "bulb",
+                "neon",
+                "fire",
+                "screen"
+            ]
+        },
+        {
+            "id": 2,
+            "name": "light",
+            "type": "class",
+            "useAs": [
+                "object"
+            ],
+            "color": "#ffffd040",
+            "drawFill": true,
+            "members": [
+                {
+                    "name": "radius",
+                    "type": "float",
+                    "value": 280
+                },
+                {
+                    "name": "color",
+                    "type": "color",
+                    "value": "#ffffd9a0"
+                },
+                {
+                    "name": "intensity",
+                    "type": "float",
+                    "value": 1
+                },
+                {
+                    "name": "flicker",
+                    "type": "string",
+                    "propertyType": "Flicker",
+                    "value": "none"
+                }
+            ]
+        },
+        {
+            "id": 3,
+            "name": "zombies",
+            "type": "class",
+            "useAs": [
+                "object"
+            ],
+            "color": "#ffd04040",
+            "drawFill": true,
+            "members": [
+                {
+                    "name": "count",
+                    "type": "int",
+                    "value": 10
+                }
+            ]
+        },
+        {
+            "id": 4,
+            "name": "player1",
+            "type": "class",
+            "useAs": [
+                "object"
+            ],
+            "color": "#ffe0b423",
+            "drawFill": true,
+            "members": []
+        },
+        {
+            "id": 5,
+            "name": "player2",
+            "type": "class",
+            "useAs": [
+                "object"
+            ],
+            "color": "#ff2fa3a0",
+            "drawFill": true,
+            "members": []
+        },
+        {
+            "id": 6,
+            "name": "exit",
+            "type": "class",
+            "useAs": [
+                "object"
+            ],
+            "color": "#ff40d060",
+            "drawFill": true,
+            "members": []
+        },
+        {
+            "id": 7,
+            "name": "DoorKind",
+            "type": "enum",
+            "storageType": "string",
+            "valuesAsFlags": false,
+            "values": [
+                "swing",
+                "use"
+            ]
+        },
+        {
+            "id": 8,
+            "name": "GarageKind",
+            "type": "enum",
+            "storageType": "string",
+            "valuesAsFlags": false,
+            "values": [
+                "roller",
+                "upandover"
+            ]
+        },
+        {
+            "id": 9,
+            "name": "door",
+            "type": "class",
+            "useAs": [
+                "object"
+            ],
+            "color": "#ffb07040",
+            "drawFill": true,
+            "members": [
+                {
+                    "name": "kind",
+                    "type": "string",
+                    "propertyType": "DoorKind",
+                    "value": "swing"
+                },
+                {
+                    "name": "locked",
+                    "type": "bool",
+                    "value": false
+                },
+                {
+                    "name": "key",
+                    "type": "string",
+                    "value": ""
+                }
+            ]
+        },
+        {
+            "id": 10,
+            "name": "window",
+            "type": "class",
+            "useAs": [
+                "object"
+            ],
+            "color": "#ff70c0e0",
+            "drawFill": true,
+            "members": []
+        },
+        {
+            "id": 11,
+            "name": "garage",
+            "type": "class",
+            "useAs": [
+                "object"
+            ],
+            "color": "#ff909aa0",
+            "drawFill": true,
+            "members": [
+                {
+                    "name": "kind",
+                    "type": "string",
+                    "propertyType": "GarageKind",
+                    "value": "roller"
+                },
+                {
+                    "name": "locked",
+                    "type": "bool",
+                    "value": false
+                },
+                {
+                    "name": "key",
+                    "type": "string",
+                    "value": ""
+                }
+            ]
+        },
+        {
+            "id": 12,
+            "name": "pickup",
+            "type": "class",
+            "useAs": [
+                "object"
+            ],
+            "color": "#ffe0c040",
+            "drawFill": true,
+            "members": [
+                {
+                    "name": "item",
+                    "type": "string",
+                    "value": "crowbar"
+                }
+            ]
+        }
     ]
 }

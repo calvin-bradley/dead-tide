@@ -5,6 +5,7 @@ typedef struct { Vector2 p; float life, maxLife, size; int kind, tx, ty, n; bool
 enum { FK_CRATE, FK_FUEL };
 static Fire fires[MAXFIRE]; static int nFiresActive;
 typedef struct { int tx,ty; float t; bool on; } Fuse; static Fuse fuses[32];
+static void doorTick(void); static void doorsReset(void); static void breakGlassAt(int tx,int ty,Vector2 at); static void doorsBlast(Vector2 p,float r);
 static void rebuildAround(int tx,int ty){
     aoDirty=true;
     buildSegments(); static Vector2 tmp[6000]; Vector2 c=tc(tx,ty);
@@ -28,6 +29,7 @@ static void addFlash(Vector2 p,float r,Vector3 col,float inten,int life){
     for(int i=0;i<MAXFL;i++) if(flashes[i].life<=0){ Flash *f=&flashes[i]; f->p=p; f->r=r; f->col=col; f->inten=inten; f->life=f->maxLife=life; f->n=S.shadows?visPoly(p,r,3,f->poly,FLPOLY):0; return; }
 }
 static void explode(int tx,int ty){
+    doorsBlast(tc(tx,ty),70);
     Vector2 p=tc(tx,ty); tmap[ty][tx]=T_FLOOR; mapDirty=true;
     addStamp(ST_SCORCH,p,frange(0,360),60,0,WHITE);
     addFlash(p,280,(Vector3){1.0f,0.7f,0.35f},2.6f,26); shake=fmaxf(shake,7);
@@ -85,6 +87,7 @@ static void fire(Player *P){
     for(float t=0;t<360;t+=3){ Vector2 q={tip.x+d.x*t,tip.y+d.y*t}; hitp=q;
         int qx=(int)floorf(q.x/TS), qy=(int)floorf(q.y/TS);
         if(tileAt(qx,qy)==T_XBARREL){ bx=qx; by=qy; break; }
+        if(tileAt(qx,qy)==T_GLASS && solidPx(q.x,q.y)) breakGlassAt(qx,qy,q);   // bullets go through and smash it
         if(occlPx(q.x,q.y)) break;
         int cx=(int)(q.x/TS), cy=(int)(q.y/TS); bool got=false;
         for(int j=-1;j<=1&&!got;j++) for(int i=-1;i<=1&&!got;i++){ int x=cx+i,y=cy+j; if(x<0||y<0||x>=MW||y>=MH) continue;
@@ -115,6 +118,7 @@ static void resetActors(void){
     int best=0; for(int i=1;i<nrooms;i++) if(rooms[i].w*rooms[i].h>rooms[best].w*rooms[best].h) best=i;
     Room *R=&rooms[best];
     if(levelMode) nz=lvZombies;
+    doorsReset();
     lvExitT=0;
     for(int i=0;i<2;i++){ memset(&pl[i],0,sizeof(Player)); int bx=R->x+R->w/2+i*2-1, by=R->y+R->h/2; bool found=levelMode;
         if(levelMode) pl[i].p=lvStart[i];
@@ -149,7 +153,7 @@ static float angDiff(float a,float b){ float d=fmodf(b-a+3*PI,2*PI)-PI; return d
 
 static void updatePlayer(int idx,float scale,Vector2 mouseWorld){
     Player *P=&pl[idx]; if(P->cd>0) P->cd--;
-    Vector2 mv={0,0}; bool wantFire=false; float aimTo=P->aim; bool aimSet=false;
+    Vector2 mv={0,0}; bool wantFire=false; float aimTo=P->aim; bool aimSet=false; bool useDown=false;
     int pi=P->pad;
     if(!P->ai){
         if(pi>=0){ PadState *s=&padNow[pi];
@@ -158,13 +162,16 @@ static void updatePlayer(int idx,float scale,Vector2 mouseWorld){
             else if(lenv(mv)>0.2f){ aimTo=atan2f(mv.y,mv.x); aimSet=true; }
             if(s->rt>0.3f||s->rb) wantFire=true;
             if(PRESSED(pi,y)) P->torch=!P->torch;
+            useDown=s->a;
         } else if(idx==0 && kbHuman){
             if(IsKeyDown(KEY_W)) mv.y-=1; if(IsKeyDown(KEY_S)) mv.y+=1; if(IsKeyDown(KEY_A)) mv.x-=1; if(IsKeyDown(KEY_D)) mv.x+=1;
             aimTo=atan2f(mouseWorld.y-P->p.y,mouseWorld.x-P->p.x); aimSet=true;
             if(IsMouseButtonDown(MOUSE_BUTTON_LEFT)||IsKeyDown(KEY_SPACE)) wantFire=true;
             if(IsKeyPressed(KEY_F)) P->torch=!P->torch;
+            useDown=IsKeyDown(KEY_E);
         }
-        if(menuOpen){ mv=v2(0,0); wantFire=false; }
+        if(menuOpen){ mv=v2(0,0); wantFire=false; useDown=false; }
+        P->useNow = useDown && !P->useHeld; P->useHeld = useDown;
     } else {
         // AI: P1 roams between rooms, P2 follows P1. Both shoot what they can see.
         if(idx==0 || pl[0].ai==false || true){
@@ -241,6 +248,7 @@ static void simStep(Vector2 mouseWorld){
     for(int i=0;i<2;i++) updatePlayer(i,1.0f,mouseWorld);
     if(getenv("LABDBG")&&frameNo%60==0) printf("f%d P1 %.0f,%.0f  P2 %.0f,%.0f d=%d\n",frameNo,pl[0].p.x,pl[0].p.y,pl[1].p.x,pl[1].p.y,(int)distB[(int)(pl[1].p.y/TS)][(int)(pl[1].p.x/TS)]);
     updateZombies();
+    doorTick();
     for(int i=0;i<MAXP;i++) if(parts[i].life>0){ parts[i].p.x+=parts[i].v.x; parts[i].p.y+=parts[i].v.y; parts[i].v.x*=0.85f; parts[i].v.y*=0.85f;
         if(--parts[i].life==0 && !solidPx(parts[i].p.x,parts[i].p.y)){ unsigned char r=(unsigned char)frange(60,95); addStamp(ST_DROP,parts[i].p,0,frange(0.5f,1.2f),0,(Color){r,(unsigned char)(r/8),(unsigned char)(r/8),255}); } }
     for(int i=0;i<MAXTR;i++) if(tracers[i].life>0) tracers[i].life--;

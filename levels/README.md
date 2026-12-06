@@ -65,6 +65,16 @@ Place with the point tool (I) or rectangle tool (R), then set **Class** in the P
 | `light` | point | radius (Tiled pixels), color, intensity, flicker: none / bulb / neon / fire / screen |
 | `zombies` | rectangle | count: how many start in this area |
 | `exit` | rectangle | reaching it ends the level |
+| `door` | rectangle over the doorway | kind: `swing` (opens when walked into, knocks zombies back, swings shut later) or `use` (A / E to open and shut, zombies bash it down); locked: tick it; key: name of the key that opens it (blank = only a crowbar will do) |
+| `window` | rectangle over the gap | glass: light and sight pass, people don't. Bullets or zombies smash it (noisy), then anyone can climb through by pushing against it |
+| `garage` | rectangle over the doorway | kind: `roller` or `upandover`; A / E opens it slowly and noisily; locked + key work like doors |
+| `pickup` | point | item: `crowbar`, or a key name (e.g. `red` opens anything with key `red`) |
+
+Doors, windows and garages can go straight on top of wall tiles: the game cuts the gap for you. Draw them
+along the wall (two tiles wide across a 2-wide doorway). A crowbar forces any locked door or garage, but it
+takes a few seconds of holding A / E and the noise brings zombies.
+
+Test maps: `--level walltest` (every thin wall shape), `--level doortest` (one of everything).
 
 Zombies in a level stay dead (no respawning). The benchmark and stress test always use the
 Light Lab map, not a level.

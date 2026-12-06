@@ -50,6 +50,7 @@
 #include "game/decals.c"
 #include "game/particles.c"
 #include "game/fire.c"
+#include "game/doors.c"
 #include "game/render.c"
 #include "game/bench.c"
 #include "game/stress.c"

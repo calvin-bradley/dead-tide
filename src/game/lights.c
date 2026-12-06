@@ -120,7 +120,7 @@ static void addSeg(float ax,float ay,float bx,float by,float nx,float ny){
 static void thinWallSegments(void){
     const float B[4]={0,TW0,TW1,TS};
     static const int DX[4]={0,1,0,-1}, DY[4]={-1,0,1,0};
-    for(int ty=0;ty<MH;ty++) for(int tx=0;tx<MW;tx++){ if(tmap[ty][tx]!=T_TWALL) continue;
+    for(int ty=0;ty<MH;ty++) for(int tx=0;tx<MW;tx++){ int tt=tmap[ty][tx]; if(!isStrip(tt)||tt==T_GLASS) continue;
         for(int j=0;j<3;j++) for(int i=0;i<3;i++){ if(!blockSolid(tx,ty,i,j)) continue;
             for(int d=0;d<4;d++){ int ni=i+DX[d], nj=j+DY[d], ntx=tx, nty=ty;
                 if(ni<0){ ni=2; ntx--; } if(ni>2){ ni=0; ntx++; } if(nj<0){ nj=2; nty--; } if(nj>2){ nj=0; nty++; }

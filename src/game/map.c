@@ -1,6 +1,8 @@
 // DEAD TIDE: map (part of the unity build, included by src/main.c)
 // ------------------------------------------------------------------ map
-enum { T_FLOOR=0, T_WALL, T_CAB, T_CRATE, T_COUNTER, T_TABLE, T_BARREL, T_XBARREL, T_TWALL };   // T_TWALL: thin wall, joins up with its neighbours
+enum { T_FLOOR=0, T_WALL, T_CAB, T_CRATE, T_COUNTER, T_TABLE, T_BARREL, T_XBARREL, T_TWALL, T_DOOR, T_GLASS, T_GARAGE };
+// T_TWALL: thin wall, joins up with its neighbours. T_DOOR / T_GLASS / T_GARAGE: a closed door, window or garage door
+// (src/game/doors.c); a thin strip through the tile along doorAxis. Open doors are T_FLOOR until they close again.
 enum { F_CARPET=0, F_TILE, F_WOOD, F_CONCRETE };   // Light Lab floors; levels use all NFLOOR types (tools/tile_forge.py FLOORS)
 #define NFLOOR 56       /* room in the atlas; tools/tile_forge.py FLOORS says how many are painted */
 #define CELL_WALL 448   /* tiles.png: 28 cells per row, 32 px + 2 px gutter; floor f variant v = f*8+v */
@@ -9,6 +11,13 @@ enum { F_CARPET=0, F_TILE, F_WOOD, F_CONCRETE };   // Light Lab floors; levels u
 #define CELL_XBARREL 455
 #define CELL_RUBBLE 456
 #define CELL_TWALL 457
+#define CELL_DOOR 458      /* door leaf, glass, smashed glass, roller shutter, up-and-over panel, crowbar, key */
+#define CELL_GLASS 459
+#define CELL_GLASSB 460
+#define CELL_ROLLER 461
+#define CELL_UPOVER 462
+#define CELL_CROWBAR 463
+#define CELL_KEY 464
 #define CELL_MARK 504   /* markings and clutter, drawn over the floor */
 // Up to two marking tiles per cell: atlas cell (0 = none) and turn (bits 0-1: quarter turns clockwise, bit 2: mirrored)
 static unsigned short ovl[2][MH][MW]; static unsigned char ovlT[2][MH][MW];
@@ -23,25 +32,34 @@ static bool occl(int t){ return t==T_WALL||t==T_CAB||t==T_CRATE||t==T_COUNTER; }
 #define TW0 5.0f
 #define TW1 11.0f
 static unsigned char twMask[MH][MW];   // arms: 1 up, 2 right, 4 down, 8 left
-static bool joinsWall(int t){ return t==T_WALL||t==T_TWALL; }
+static unsigned char doorAxis[MH][MW]; // 1: door runs left-right (in a wall going across), 2: runs up-down
+static unsigned char doorIdx[MH][MW];  // door number + 1, 0 = none (stays set while the door is open: it's the frame)
+static bool isStrip(int t){ return t==T_TWALL||t==T_DOOR||t==T_GLASS||t==T_GARAGE; }
+static bool joinsWall(int x,int y){ int t=tileAt(x,y); return t==T_WALL||t==T_TWALL||(x>=0&&y>=0&&x<MW&&y<MH&&doorIdx[y][x]); }
 static void buildThinMask(void){
     for(int y=0;y<MH;y++) for(int x=0;x<MW;x++){ int m=0; if(tmap[y][x]==T_TWALL){
-        if(joinsWall(tileAt(x,y-1))) m|=1; if(joinsWall(tileAt(x+1,y))) m|=2; if(joinsWall(tileAt(x,y+1))) m|=4; if(joinsWall(tileAt(x-1,y))) m|=8; }
+        if(joinsWall(x,y-1)) m|=1; if(joinsWall(x+1,y)) m|=2; if(joinsWall(x,y+1)) m|=4; if(joinsWall(x-1,y)) m|=8; }
         twMask[y][x]=(unsigned char)m; }
 }
-// Is block (i,j) of tile (tx,ty) solid? i,j in 0..2 (left/middle/right, top/middle/bottom).
-static bool blockSolid(int tx,int ty,int i,int j){
+// Shape of tile (tx,ty) as a 3x3 grid of blocks: is block (i,j) solid to walk into? i,j in 0..2.
+static bool blockShape(int tx,int ty,int i,int j){
     int t=tileAt(tx,ty);
+    if(t==T_DOOR||t==T_GLASS||t==T_GARAGE) return doorAxis[ty][tx]==1 ? j==1 : i==1;
     if(t!=T_TWALL) return occl(t);
     int m=twMask[ty][tx];
     if(i==1&&j==1) return true; if(i==1&&j==0) return m&1; if(i==1&&j==2) return m&4; if(j==1&&i==0) return m&8; if(j==1&&i==2) return m&2;
     return false;
 }
+// Same, for blocking sight and light (glass lets light through).
+static bool blockSolid(int tx,int ty,int i,int j){ return tileAt(tx,ty)!=T_GLASS && blockShape(tx,ty,i,j); }
 static int subIdx(float f){ return f<TW0?0: f<TW1?1: 2; }
 static bool solidPx(float x,float y){ int tx=(int)floorf(x/TS), ty=(int)floorf(y/TS), t=tileAt(tx,ty);
-    if(t==T_TWALL) return blockSolid(tx,ty,subIdx(x-tx*TS),subIdx(y-ty*TS)); return t!=T_FLOOR; }
+    if(isStrip(t)) return blockShape(tx,ty,subIdx(x-tx*TS),subIdx(y-ty*TS)); return t!=T_FLOOR; }
 static bool occlPx(float x,float y){ int tx=(int)floorf(x/TS), ty=(int)floorf(y/TS), t=tileAt(tx,ty);
-    if(t==T_TWALL) return blockSolid(tx,ty,subIdx(x-tx*TS),subIdx(y-ty*TS)); return occl(t); }
+    if(isStrip(t)) return blockSolid(tx,ty,subIdx(x-tx*TS),subIdx(y-ty*TS)); return occl(t); }
+// Can something walk through this tile for pathfinding? Zombies push through doors and climb windows;
+// players path through doors (swing doors open, use doors open for the CPU player) but not windows.
+static bool walkable(int t,bool zombie){ return t==T_FLOOR || t==T_DOOR || (zombie && t==T_GLASS); }
 // A box of half-size r is clear: corners, edge middles and centre, so thin walls can't slip between the corners.
 static bool boxFree(float x,float y,float r){
     for(int j=-1;j<=1;j++) for(int i=-1;i<=1;i++) if(solidPx(x+i*r,y+j*r)) return false; return true; }
