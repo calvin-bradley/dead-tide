@@ -235,7 +235,7 @@ FLOORS = [
 ]
 
 def wall_top(v):
-    t = base((38, 38, 44), 0.12, 0.12, 4); return t
+    t = base((66, 66, 74), 0.1, 0.1, 4); return t
 
 def brick_face(v):     # drawn on a wall tile when the tile below is floor
     t = base((118, 66, 48), 0.2, 0.12, 3); mortar = np.array([0.5, 0.48, 0.44])

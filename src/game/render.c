@@ -42,6 +42,18 @@ static void drawTile(int cell,float x,float y){ float sx=(cell%28)*36+2, sy=(cel
 static void drawTileTurned(int cell,float x,float y,int turn){
     float sx=(cell%28)*36+2, sy=(cell/28)*36+2; float w=(turn&4)?-32.0f:32.0f;
     DrawTexturePro(texTiles,(Rectangle){sx,sy,w,32},(Rectangle){x+TS*0.5f,y+TS*0.5f,TS,TS},v2(TS*0.5f,TS*0.5f),(turn&3)*90.0f,WHITE); }
+// Dark outline along every wall edge (thick and thin walls, not props). Drawn unlit, so the layout of the
+// walls always reads, even in the dark; what's inside rooms still needs light and line of sight.
+static void drawWallOutlines(Rectangle view){
+    float w=T.wall_outline; if(w<=0) return; Color c={8,8,10,(unsigned char)(255*clampf(T.wall_outline_dark,0,1))};
+    for(int i=0;i<nsegs;i++){ Seg *s=&segs[i];
+        float x0=fminf(s->a.x,s->b.x), x1=fmaxf(s->a.x,s->b.x), y0=fminf(s->a.y,s->b.y), y1=fmaxf(s->a.y,s->b.y);
+        if(x1<view.x-8||x0>view.x+view.width+8||y1<view.y-8||y0>view.y+view.height+8) continue;
+        float mx=(x0+x1)*0.5f-s->nx*1.0f, my=(y0+y1)*0.5f-s->ny*1.0f;          // a point just inside the solid side
+        int t=tileAt((int)floorf(mx/TS),(int)floorf(my/TS)); if(t!=T_WALL&&t!=T_TWALL) continue;
+        if(s->ny!=0) DrawRectangleRec((Rectangle){x0-w*0.5f,y0-w*0.5f,x1-x0+w,w},c);
+        else DrawRectangleRec((Rectangle){x0-w*0.5f,y0-w*0.5f,w,y1-y0+w},c); }
+}
 static int floorCell(int x,int y);
 static void drawPart(int cell,Rectangle srcFrac,Rectangle dst){   // part of a cell, srcFrac in 0..1
     float sx=(cell%28)*36+2, sy=(cell/28)*36+2;
@@ -139,13 +151,16 @@ static void renderWorld(void){
         if(decUsed[cy][cx]) DrawTexturePro(rtDec[cy][cx].texture,(Rectangle){0,0,DCH*DS,-DCH*DS},(Rectangle){(float)cx*DCH,(float)cy*DCH,DCH,DCH},v2(0,0),0,WHITE);
     for(int y=y0;y<y1;y++) for(int x=x0;x<x1;x++) if(deco[y][x]==1) drawTile(CELL_RUBBLE,x*TS,y*TS);
     EndShaderMode(); drawAO(); BeginShaderMode(shLit);
-    rlDrawRenderBatchActive(); bindLit(0.5f,0.16f);
-    for(int y=y0;y<y1;y++) for(int x=x0;x<x1;x++){ int t=tmap[y][x]; if(t==T_FLOOR) continue;
+    rlDrawRenderBatchActive(); bindLit(clampf(T.wall_seen,0,1),0.16f+T.wall_glow);   // walls: their own glow, always readable
+    for(int y=y0;y<y1;y++) for(int x=x0;x<x1;x++){ int t=tmap[y][x];
         if(t==T_WALL) drawTile((tileAt(x,y+1)!=T_WALL)?CELL_FACE:CELL_WALL,x*TS,y*TS);
-        else if(t==T_TWALL) drawThinWall(x,y);
-        else if(t==T_XBARREL) drawTile(CELL_XBARREL,x*TS,y*TS);
+        else if(t==T_TWALL) drawThinWall(x,y); }
+    rlDrawRenderBatchActive(); bindLit(0.5f,0.16f);                                      // props: lit like the room
+    for(int y=y0;y<y1;y++) for(int x=x0;x<x1;x++){ int t=tmap[y][x]; if(t==T_FLOOR||t==T_WALL||t==T_TWALL) continue;
+        if(t==T_XBARREL) drawTile(CELL_XBARREL,x*TS,y*TS);
         else drawTile(CELL_PROP+(t-T_CAB),x*TS,y*TS); }
     EndShaderMode();
+    drawWallOutlines((Rectangle){x0*TS,y0*TS,(x1-x0)*TS,(y1-y0)*TS});
     // sprites
     BeginShaderMode(shSpr);
     { float res[2]={(float)IW,(float)IH}; float lo=S.los?1.0f:0.0f, no=S.normals?1.0f:0.0f;
