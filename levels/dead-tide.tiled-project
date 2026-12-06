@@ -154,6 +154,12 @@
                     "name": "key",
                     "type": "string",
                     "value": ""
+                },
+                {
+                    "name": "opens",
+                    "type": "string",
+                    "propertyType": "Opens",
+                    "value": "both"
                 }
             ]
         },
@@ -211,6 +217,20 @@
                     "type": "string",
                     "value": "crowbar"
                 }
+            ]
+        },
+        {
+            "id": 13,
+            "name": "Opens",
+            "type": "enum",
+            "storageType": "string",
+            "valuesAsFlags": false,
+            "values": [
+                "both",
+                "up",
+                "down",
+                "left",
+                "right"
             ]
         }
     ]

@@ -3,7 +3,7 @@
 enum { LK_LAMP, LK_NEON, LK_SCREEN, LK_FIRE, LK_TORCH, LK_FLASH };
 enum { FL_NONE, FL_BULB, FL_NEON, FL_FIRE, FL_SCREEN };
 typedef struct {
-    Vector2 p; float r; Vector3 col; float inten; int kind, flick; float phase, timer; bool on;
+    Vector2 p; float r; Vector3 col; float inten; int kind, flick; float phase, timer; bool on; int broke;   // broke: >1 sputtering out, 1 dead
     Vector2 dir; float cosO, cosI;
     Vector2 *poly; int npoly; float cur;
 } Light;

@@ -181,7 +181,7 @@ static void renderWorld(void){
         if(P->reload>0){ A=A_body[i][P->weapon][3]; f=(int)((1-P->reload/(float)RELOAD(P->weapon))*A->frames); }
         else if(P->shootT>0){ A=A_body[i][P->weapon][2]; f=(6-P->shootT)/2; }
         else { A=A_body[i][P->weapon][P->moving?1:0]; f=(int)P->animT; }
-        float hop= P->vaultT>0? 1.0f+0.22f*sinf(PI*(1-P->vaultT/22.0f)) : 1.0f;   // stand-in until there's a vault animation
+        float hop= P->vaultT>0? 1.0f+0.22f*sinf(PI*(1-P->vaultT/(float)(P->vaultDur?P->vaultDur:22))) : 1.0f;   // stand-in until there's a vault animation
         drawAnim(A,f,P->p,P->aim,hop,rotTint(P->aim,0)); }
     EndShaderMode();
     // emissives
@@ -204,7 +204,7 @@ static void renderWorld(void){
     if(S.lasers){ BeginBlendMode(BLEND_ADDITIVE);
         for(int i=0;i<2;i++){ Player *P=&pl[i]; if(P->reload>0) continue; Vector2 d={cosf(P->aim),sinf(P->aim)};
             Vector2 tip={P->p.x+d.x*TIPX[P->weapon]-d.y*TIPY[P->weapon],P->p.y+d.y*TIPX[P->weapon]+d.x*TIPY[P->weapon]};
-            float len=0; bool hitThing=false;
+            float len=0; bool hitThing=false; { Vector2 b; if(firstBlock(P->p,tip,&b)){ tip=b; } }
             for(;len<320;len+=2){ Vector2 q={tip.x+d.x*len,tip.y+d.y*len}; int qx=(int)floorf(q.x/TS), qy=(int)floorf(q.y/TS);
                 if(occlPx(q.x,q.y)||tileAt(qx,qy)==T_XBARREL){ hitThing=true; break; }
                 bool hz=false; if(qx>=0&&qy>=0&&qx<MW&&qy<MH) for(int k=zhead[qy*MW+qx];k>=0;k=znext[k]){ Vector2 dd={zs[k].p.x-q.x,zs[k].p.y-q.y}; if(dd.x*dd.x+dd.y*dd.y<36){ hz=true; break; } }

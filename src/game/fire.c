@@ -30,6 +30,11 @@ static void addFlash(Vector2 p,float r,Vector3 col,float inten,int life){
 }
 static void explode(int tx,int ty){
     doorsBlast(tc(tx,ty),70);
+    if(levelMode){ Vector2 c=tc(tx,ty); bool changed=false;
+        for(int i=0;i<nStatic;i++){ Light *L=&lights[i]; float dx=L->p.x-c.x, dy=L->p.y-c.y; if(!L->broke&&dx*dx+dy*dy<150*150&&clearLine(c,L->p)) L->broke=20+(int)(rnd()%40); }
+        for(int j=-3;j<=3;j++) for(int i=-3;i<=3;i++){ int x=tx+i, y=ty+j, t=tileAt(x,y); if(i*i+j*j>9) continue;
+            if(t==T_TABLE||t==T_COUNTER||t==T_BARREL||t==T_CAB){ tmap[y][x]=T_FLOOR; deco[y][x]=1; changed=true; } }
+        if(changed) rebuildAround(tx,ty); }
     Vector2 p=tc(tx,ty); tmap[ty][tx]=T_FLOOR; mapDirty=true;
     addStamp(ST_SCORCH,p,frange(0,360),60,0,WHITE);
     addFlash(p,280,(Vector3){1.0f,0.7f,0.35f},2.6f,26); shake=fmaxf(shake,7);
@@ -82,6 +87,7 @@ static void fire(Player *P){
     P->ammo--; P->shootT=6; if(P->ammo<=0) P->reload=RELOAD(P->weapon);
     Vector2 d={cosf(P->aim),sinf(P->aim)};
     Vector2 tip={P->p.x+d.x*TIPX[P->weapon]-d.y*TIPY[P->weapon],P->p.y+d.y*TIPX[P->weapon]+d.x*TIPY[P->weapon]};
+    { Vector2 b; if(firstBlock(P->p,tip,&b)) tip=b; }   // barrel through a thin wall: the shot hits the wall
     float a=P->aim+frange(-0.035f,0.035f); d=v2(cosf(a),sinf(a));
     Vector2 hitp=tip; Zombie *hz=NULL; int bx=-1,by=-1;
     for(float t=0;t<360;t+=3){ Vector2 q={tip.x+d.x*t,tip.y+d.y*t}; hitp=q;
@@ -94,6 +100,10 @@ static void fire(Player *P){
             for(int k=zhead[y*MW+x];k>=0;k=znext[k]){ Zombie *z=&zs[k]; Vector2 dd={z->p.x-q.x,z->p.y-q.y}; if(dd.x*dd.x+dd.y*dd.y<64){ hz=z; got=true; break; } } }
         if(got) break; }
     for(int i=0;i<MAXTR;i++) if(tracers[i].life<=0){ tracers[i].a=tip; tracers[i].b=hitp; tracers[i].life=3; break; }
+    if(levelMode) for(int i=0;i<nStatic;i++){ Light *L=&lights[i]; if(L->broke||(L->kind!=LK_LAMP&&L->kind!=LK_NEON)) continue;   // shoot out the lights
+        Vector2 ab={hitp.x-tip.x,hitp.y-tip.y}; float l2=ab.x*ab.x+ab.y*ab.y; if(l2<1) continue;
+        float t=clampf(((L->p.x-tip.x)*ab.x+(L->p.y-tip.y)*ab.y)/l2,0,1); float ex=tip.x+ab.x*t-L->p.x, ey=tip.y+ab.y*t-L->p.y;
+        if(ex*ex+ey*ey<16){ L->broke=40; break; } }
     addFlash(tip,140,(Vector3){1.0f,0.8f,0.45f},1.2f,3);
     if(bx>=0) hitBarrel(bx,by);
     else if(hz){
@@ -112,7 +122,7 @@ static void resetActors(void){
         for(int i=0;i<nStatic;i++){ Light *L=&lights[i]; int n=visPoly(L->p,L->r,4,tmp,6000); free(L->poly); L->poly=(Vector2*)malloc(sizeof(Vector2)*n); memcpy(L->poly,tmp,sizeof(Vector2)*n); L->npoly=n; }
         mapDirty=false; }
     memset(parts,0,sizeof parts); memset(tracers,0,sizeof tracers); for(int i=0;i<MAXFL;i++) flashes[i].life=0; nstamps=0;
-    for(int i=0;i<nStatic;i++){ lights[i].timer=0; lights[i].on=true; }
+    for(int i=0;i<nStatic;i++){ lights[i].timer=0; lights[i].on=true; lights[i].broke=0; }
     for(int cy=0;cy<DCY;cy++) for(int cx=0;cx<DCX;cx++) if(rtDec[cy][cx].id&&decUsed[cy][cx]){ BeginTextureMode(rtDec[cy][cx]); ClearBackground(BLANK); EndTextureMode(); decUsed[cy][cx]=false; }
     stampWait=0;
     int best=0; for(int i=1;i<nrooms;i++) if(rooms[i].w*rooms[i].h>rooms[best].w*rooms[best].h) best=i;
@@ -154,10 +164,11 @@ static float angDiff(float a,float b){ float d=fmodf(b-a+3*PI,2*PI)-PI; return d
 
 static void updatePlayer(int idx,float scale,Vector2 mouseWorld){
     Player *P=&pl[idx]; if(P->cd>0) P->cd--;
-    if(P->vaultT>0){ P->vaultT--; float k=1-P->vaultT/22.0f; k=k*k*(3-2*k);           // vaulting through a window
+    if(P->jumpCD>0) P->jumpCD--;
+    if(P->vaultT>0){ P->vaultT--; float k=1-P->vaultT/(float)(P->vaultDur?P->vaultDur:22); k=k*k*(3-2*k);   // vaulting a window or jumping
         P->p=v2(P->vaultFrom.x+(P->vaultTo.x-P->vaultFrom.x)*k,P->vaultFrom.y+(P->vaultTo.y-P->vaultFrom.y)*k); P->moving=true;
         P->useNow=false; P->useHeld=true; return; }
-    Vector2 mv={0,0}; bool wantFire=false; float aimTo=P->aim; bool aimSet=false; bool useDown=false;
+    Vector2 mv={0,0}; bool wantFire=false; float aimTo=P->aim; bool aimSet=false; bool useDown=false, jumpNow=false;
     int pi=P->pad;
     if(!P->ai){
         if(pi>=0){ PadState *s=&padNow[pi];
@@ -166,16 +177,18 @@ static void updatePlayer(int idx,float scale,Vector2 mouseWorld){
             else if(lenv(mv)>0.2f){ aimTo=atan2f(mv.y,mv.x); aimSet=true; }
             if(s->rt>0.3f||s->rb) wantFire=true;
             if(PRESSED(pi,y)) P->torch=!P->torch;
-            useDown=s->a;
+            useDown=s->a; if(PRESSED(pi,b)) jumpNow=true;
         } else if(idx==0 && kbHuman){
             if(IsKeyDown(KEY_W)) mv.y-=1; if(IsKeyDown(KEY_S)) mv.y+=1; if(IsKeyDown(KEY_A)) mv.x-=1; if(IsKeyDown(KEY_D)) mv.x+=1;
             aimTo=atan2f(mouseWorld.y-P->p.y,mouseWorld.x-P->p.x); aimSet=true;
-            if(IsMouseButtonDown(MOUSE_BUTTON_LEFT)||IsKeyDown(KEY_SPACE)) wantFire=true;
+            if(IsMouseButtonDown(MOUSE_BUTTON_LEFT)) wantFire=true;
+            if(IsKeyPressed(KEY_SPACE)) jumpNow=true;
             if(IsKeyPressed(KEY_F)) P->torch=!P->torch;
             useDown=IsKeyDown(KEY_E);
         }
         if(menuOpen){ mv=v2(0,0); wantFire=false; useDown=false; }
         P->useNow = useDown && !P->useHeld; P->useHeld = useDown;
+
     } else {
         // AI: P1 roams between rooms, P2 follows P1. Both shoot what they can see.
         if(idx==0 || pl[0].ai==false || true){
@@ -204,6 +217,15 @@ static void updatePlayer(int idx,float scale,Vector2 mouseWorld){
         aimTo=P->aimT; aimSet=true; if(P->fireHeld>0 && fabsf(angDiff(P->aim,aimTo))<0.12f) wantFire=true;
     }
     if(aimSet){ float d=angDiff(P->aim,aimTo); float mx=P->ai?0.12f:0.6f; P->aim+=clampf(d,-mx,mx); }
+    if(menuOpen) jumpNow=false;
+        if(P->ai&&getenv("AUTOJUMP")&&frameNo%50==0) jumpNow=true;   // test hook
+        if(jumpNow && P->jumpCD<=0){ Vector2 d= lenv(mv)>0.2f? v2(mv.x/lenv(mv),mv.y/lenv(mv)) : v2(cosf(P->aim),sinf(P->aim));
+            // as far as it can go (up to 30) over floor and low stuff, landing somewhere clear; never through walls
+            float best=0; for(float s=0;s<=30;s+=1.5f){ Vector2 q={P->p.x+d.x*s,P->p.y+d.y*s}; int t=tileAt((int)floorf(q.x/TS),(int)floorf(q.y/TS));
+                if(!(t==T_FLOOR||isLow(t))||(t==T_FLOOR&&solidPx(q.x,q.y))) break; if(s>=6&&boxFree(q.x,q.y,6)) best=s; }
+            P->vaultFrom=P->p; P->vaultTo=v2(P->p.x+d.x*best,P->p.y+d.y*best); P->vaultDur=P->vaultT=18; P->jumpCD=34; }
+    if(P->ai&&levelMode&&!replayMode){ if(lenv(mv)>0.3f){ float dx=P->p.x-P->aiPrev.x, dy=P->p.y-P->aiPrev.y; if(dx*dx+dy*dy<0.02f) P->stuckT++; else if(P->stuckT<40) P->stuckT=0; }
+        P->aiPrev=P->p; if(P->stuckT>40){ float s=(P->stuckT/60)%2?1:-1; mv=v2(-mv.y*s+mv.x*0.3f,mv.x*s+mv.y*0.3f); if(++P->stuckT>100) P->stuckT=0; } }
     Vector2 before=P->p; movePlayer(P,mv,T.player_speed*scale);
     Vector2 dv={P->p.x-before.x,P->p.y-before.y}; float sp=lenv(dv); P->moving=sp>0.2f;
     if(P->moving){ float ta=atan2f(dv.y,dv.x); P->moveAng+=clampf(angDiff(P->moveAng,ta),-0.25f,0.25f); P->feetT+=sp*0.09f; } else P->moveAng=P->aim;
@@ -270,5 +292,8 @@ static void simStep(Vector2 mouseWorld){
         case FL_NEON: f=0.88f+0.12f*sinf(t*60); if(fmodf(t,7.3f)<0.12f) f*=0.2f; break;
         case FL_FIRE: f=0.72f+0.14f*sinf(t*9.1f)+0.09f*sinf(t*23.7f+1.3f)+0.06f*sinf(t*41.0f); break;
         case FL_SCREEN: f=0.85f+0.15f*sinf(t*5.0f)*sinf(t*1.7f); break; }
+        if(L->broke){ if(L->broke>1){ L->broke--; f= rnd()%3==0? 1.3f: 0.04f;
+                if(rnd()%4==0) addFx(FX_EMBER,L->p,v2(frange(-1.5f,1.5f),frange(-1.5f,1.5f)),frange(0.3f,0.8f),frange(0.8f,1.6f)); }   // sparks as it dies
+            else f=0; }
         L->cur=L->inten*f; }
 }

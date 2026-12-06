@@ -25,6 +25,7 @@ typedef struct {
     float ang, angVel, angTarget;   // swing/use doors: leaf angle, + swings toward the +across side
     float slide, open, target;      // slide/auto doors: 0 shut .. 1 open; garages use open/target
     int clearT, hp, noiseT, stableT;
+    int oneway;                     // 0 both ways, +1 only swings toward +across, -1 only toward -across
 } Door;
 typedef struct { Vector2 p; char item[24]; bool taken; } Pickup;
 static Door doors[MAXDOOR]; static int ndoors;
@@ -80,8 +81,8 @@ static void setBlocking(Door *D,bool b){
 }
 static bool teamHasKey(const char *k){ for(int i=0;i<nTeamKeys;i++) if(!strcmp(teamKeys[i],k)) return true; return false; }
 
-static void addDoor(int kind,int x,int y,int len,int axis,bool locked,const char *key){
-    if(ndoors>=MAXDOOR||len<1) return; Door *D=&doors[ndoors]; memset(D,0,sizeof *D);
+static void addDoor(int kind,int x,int y,int len,int axis,bool locked,const char *key,int oneway){
+    if(ndoors>=MAXDOOR||len<1) return; Door *D=&doors[ndoors]; memset(D,0,sizeof *D); D->oneway=oneway;
     D->kind=kind; D->x=x; D->y=y; D->len=len; D->axis=axis; D->locked0=locked; snprintf(D->key,sizeof D->key,"%s",key);
     for(int k=0;k<len;k++){ int tx=x+(axis==1?k:0), ty=y+(axis==2?k:0); if(tx<0||ty<0||tx>=MW||ty>=MH) continue;
         doorIdx[ty][tx]=(unsigned char)(ndoors+1); doorAxis[ty][tx]=(unsigned char)axis;
@@ -146,13 +147,13 @@ static void tryUse(Door *D,Player *P,int pi){
                 if(getenv("DOORDBG")) printf("vault try from across %.1f along %.1f at frame %d\n",c,a,frameNo);
                 // land on the far side, a little further out if something's in the way
                 for(float to=12;to<=24;to+=2){ Vector2 q={P->p.x+n.x*(dir*to-c),P->p.y+n.y*(dir*to-c)};
-                    if(boxFree(q.x,q.y,6)){ P->vaultFrom=P->p; P->vaultTo=q; P->vaultT=22; makeNoise(P->p,120); break; } } } }
+                    if(boxFree(q.x,q.y,6)){ P->vaultFrom=P->p; P->vaultTo=q; P->vaultDur=P->vaultT=22; makeNoise(P->p,120); break; } } } }
         return; }
     if(D->kind==DK_AUTO) return;
     if(D->kind==DK_SWING){   // A slams an open swing door shut, or flings a shut one open away from you
         bool open=fabsf(D->ang)>0.3f; snprintf(prompt[pi],sizeof prompt[pi],"%s: %s",btn,open?"close":"open");
         if(P->useNow){ if(open) D->angVel=(D->ang>0?-1:1)*0.11f;
-            else { float a,c; doorLocal(D,P->p,&a,&c); D->angVel=(c<0?1:-1)*0.11f; } D->clearT=0; }
+            else { float a,c; doorLocal(D,P->p,&a,&c); D->angVel=(D->oneway?D->oneway:(c<0?1:-1))*0.11f; } D->clearT=0; }
         return; }
     bool garage = D->kind==DK_ROLLER||D->kind==DK_UPOVER;
     if(D->locked){
@@ -170,7 +171,7 @@ static void tryUse(Door *D,Player *P,int pi){
     bool isOpen = D->kind==DK_USE? fabsf(D->angTarget)>0.5f : D->target>0.5f;
     snprintf(prompt[pi],sizeof prompt[pi],"%s: %s",btn,isOpen?"close":"open");
     if(!P->useNow) return;
-    if(D->kind==DK_USE){ float a,c; doorLocal(D,P->p,&a,&c); D->angTarget= isOpen? 0 : (c<0? 1.5f : -1.5f); }   // opens away from you
+    if(D->kind==DK_USE){ float a,c; doorLocal(D,P->p,&a,&c); D->angTarget= isOpen? 0 : D->oneway? D->oneway*1.5f : (c<0? 1.5f : -1.5f); }   // opens away from you (or its one way)
     else { D->target= isOpen?0:1; if(garage) makeNoise(doorCentre(D),300); }
 }
 
@@ -214,6 +215,7 @@ static void doorTick(void){
                 float d=D->angTarget-D->ang; D->angVel= clampf(d*0.15f,-0.07f,0.07f);
             }
             D->ang+=D->angVel; if(D->ang>1.55f){ D->ang=1.55f; D->angVel=0; } if(D->ang<-1.55f){ D->ang=-1.55f; D->angVel=0; }
+            if(D->oneway>0&&D->ang<0){ D->ang=0; D->angVel=0; } if(D->oneway<0&&D->ang>0){ D->ang=0; D->angVel=0; }   // one-way: stops at the frame
             // shove anyone the leaf moves into (swing doors: anyone overlapping it at all); if someone's pinned, the leaf stops
             if(D->kind==DK_SWING||fabsf(D->ang-before)>0.0001f){
                 Vector2 a[2],b[2]; doorLeaves(D,a,b); bool stuck=false;
@@ -266,6 +268,9 @@ static void doorTick(void){
             bool nearLeaf=false; if(hasLeaf(D)){ Vector2 la[2],lb[2]; int nl=doorLeaves(D,la,lb); for(int k=0;k<nl;k++) if(segDist(P->p,la[k],lb[k],NULL)<20) nearLeaf=true; }
             if(i!=nearP&&!inDoorway(D,P->p,26)&&!nearLeaf) continue;
             if(P->ai&&getenv("AUTOUSE")&&i==0){ if(frameNo%40==0) P->useNow=true; if(!prompt[i][0]) tryUse(D,P,i); continue; }   // test hook
+            if(P->ai&&D->kind==DK_GLASS){ if(inDoorway(D,P->p,14)&&P->vaultT==0&&frameNo%20==0){ P->useNow=true; tryUse(D,P,i); } continue; }
+            if(P->ai&&D->kind==DK_SWING){ if(inDoorway(D,P->p,18)&&fabsf(D->ang)<1.3f){ float a,c; doorLocal(D,P->p,&a,&c); float dir=c<0?1:-1;
+                    if(!D->oneway||dir==D->oneway) D->angVel+=dir*0.03f; } continue; }
             if(P->ai){ if(!D->locked&&inDoorway(D,P->p,14)){ if(D->kind==DK_USE&&fabsf(D->angTarget)<0.5f){ float a,c; doorLocal(D,P->p,&a,&c); D->angTarget=c<0?1.5f:-1.5f; }
                     if(D->kind==DK_SLIDE) D->target=1; } continue; }
             if(prompt[i][0]) continue;   // already talking about a nearer door this frame

@@ -43,7 +43,7 @@ FLICKER = {'none': 0, 'bulb': 1, 'neon': 2, 'fire': 3, 'screen': 4}
 DEFAULTS = {   # must match levels/dead-tide.tiled-project, because Tiled leaves out values equal to the default
     'light': {'radius': 280.0, 'color': '#ffffd9a0', 'intensity': 1.0, 'flicker': 'none'},
     'zombies': {'count': 10},
-    'door': {'kind': 'swing', 'locked': False, 'key': ''},
+    'door': {'kind': 'swing', 'locked': False, 'key': '', 'opens': 'both'},
     'window': {},
     'garage': {'kind': 'roller', 'locked': False, 'key': ''},
     'pickup': {'item': 'crowbar'},
@@ -132,7 +132,10 @@ def convert(path):
                     ln = tw if axis == 1 else th
                     k = 2 if kind == 'window' else (DOOR_KIND if kind == 'door' else GARAGE_KIND).get(str(p.get('kind', '')).lower(), 0 if kind == 'door' else 3)
                     key = str(p.get('key', '') or '-').replace(' ', '_')
-                    objs.append('door %d %d %d %d %d %d %s' % (k, tx0, ty0, ln, axis, 1 if p.get('locked') else 0, key))
+                    ow = {'down': 1, 'right': 1, 'up': -1, 'left': -1}.get(str(p.get('opens', 'both')).lower(), 0)
+                    if ow and ((axis == 1) != (str(p.get('opens')).lower() in ('up', 'down'))):
+                        print('  %s: door at %d,%d opens %s, but it sits in a wall running the other way; ignoring' % (name, tx0, ty0, p.get('opens'))); ow = 0
+                    objs.append('door %d %d %d %d %d %d %s %d' % (k, tx0, ty0, ln, axis, 1 if p.get('locked') else 0, key, ow))
                     for i2 in range(ln):   # the door replaces any wall painted under it
                         cx, cy = tx0 + (i2 if axis == 1 else 0), ty0 + (i2 if axis == 2 else 0)
                         if 0 <= cx < W and 0 <= cy < H: solid[cy][cx] = '.'

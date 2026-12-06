@@ -66,7 +66,14 @@ static bool occlPx(float x,float y){ int tx=(int)floorf(x/TS), ty=(int)floorf(y/
     if(isStrip(t)) return blockSolid(tx,ty,subIdx(x-tx*TS),subIdx(y-ty*TS)); return occl(t); }
 // Can something walk through this tile for pathfinding? Zombies push through doors and climb windows;
 // players path through doors (swing doors open, use doors open for the CPU player) but not windows.
-static bool walkable(int t,bool zombie){ return t==T_FLOOR || t==T_DOOR || (zombie && t==T_GLASS); }
+static bool walkable(int t,bool zombie){ (void)zombie; return t==T_FLOOR || t==T_DOOR || t==T_GLASS; }   // the CPU player vaults windows too
+// Low things you can jump over.
+static bool isLow(int t){ return t==T_TABLE||t==T_COUNTER||t==T_CRATE||t==T_BARREL||t==T_XBARREL; }
+// Walking from a towards b, where's the first spot that blocks sight/bullets? (a gun barrel poking through a thin wall)
+static bool firstBlock(Vector2 a,Vector2 b,Vector2 *hit){
+    float dx=b.x-a.x, dy=b.y-a.y, l=sqrtf(dx*dx+dy*dy); int n=(int)(l/1.5f)+1;
+    for(int i=0;i<=n;i++){ float t=(float)i/n; float x=a.x+dx*t, y=a.y+dy*t; if(occlPx(x,y)){ *hit=v2(x,y); return true; } }
+    return false; }
 // A box of half-size r is clear: corners, edge middles and centre, so thin walls can't slip between the corners.
 static bool boxFree(float x,float y,float r);
 // Somehow inside something solid (a door shut on you, a shove into a corner)? Hop out to the nearest clear spot.

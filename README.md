@@ -16,6 +16,11 @@ Current state: **Light Lab v0.6**, the tech demo that set the render budget (960
 - `tools/`      Python art pipeline (`build_assets.py`, `zombie.py`): needs numpy, scipy, pillow
 - `packaging/`  Batocera Ports launchers, .keys files and the player README
 
+## Controls
+Pad: left stick move, right stick aim, right trigger fire, A use (doors, windows), B jump, Y torch.
+Keyboard + mouse: WASD move, mouse aim, left click fire, E use, Space jump, F torch.
+Jump hops over low things (tables, counters, crates, barrels), never through walls.
+
 ## Playtesting on the PC
 `./build/deadtide-pc --level houses --windowed 2560 1440` (Calvin's playtest size).
 

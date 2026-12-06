@@ -65,7 +65,7 @@ Place with the point tool (I) or rectangle tool (R), then set **Class** in the P
 | `light` | point | radius (Tiled pixels), color, intensity, flicker: none / bulb / neon / fire / screen |
 | `zombies` | rectangle | count: how many start in this area |
 | `exit` | rectangle | reaching it ends the level |
-| `door` | rectangle over the doorway | kind: `swing` (a real leaf: walk into it and it swings away from you, barging it staggers zombies, it drifts shut and pushes whoever's in the way), `use` (A / E opens it away from you and shuts it; zombies bash it down), `slide` (A / E slides it into the wall) or `auto` (glass shop doors that part when anyone comes near, zombies too; shoot them out). locked + key: needs that key, or a crowbar held a few seconds |
+| `door` | rectangle over the doorway | kind: `swing` (a real leaf: walk into it and it swings away from you, barging it staggers zombies, it drifts shut and pushes whoever's in the way), `use` (A / E opens it away from you and shuts it; zombies bash it down), `slide` (A / E slides it into the wall) or `auto` (glass shop doors that part when anyone comes near, zombies too; shoot them out). locked + key: needs that key, or a crowbar held a few seconds. opens: `both`, or `up` / `down` / `left` / `right` for a one-way door (swing and use doors): from the other side it stays shut like a wall |
 | `window` | rectangle over the gap | white frame and sill, glass: light and sight pass, people don't. A / E smashes it (so do bullets, zombies, explosions), then A / E vaults through. Zombies climb in on their own |
 | `garage` | rectangle over the doorway | kind: `roller` or `upandover`; A / E opens it slowly and noisily; locked + key work like doors |
 | `pickup` | point | item: `crowbar`, or a key name (e.g. `red` opens anything with key `red`) |
@@ -75,7 +75,7 @@ along the wall (two tiles wide across a 2-wide doorway). A crowbar forces any lo
 takes a few seconds of holding A / E and the noise brings zombies.
 
 Test maps: `--level walltest` (every thin wall shape), `--level doortest` (one of everything),
-`--level houses` (a full street: four buildings each side, every door type, windows into rooms, zombies in some).
+`--level jumptest` (a row of tables to jump), `--level houses` (a full street: four buildings each side, every door type, windows into rooms, zombies in some).
 
 See a whole map at once: `python3 tools/level_preview.py houses` writes `build/houses_preview.png`
 (floors, walls, doors, windows, zombie areas, lights and pickups marked).
