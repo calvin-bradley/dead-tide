@@ -60,6 +60,8 @@ Keyboard: WASD, mouse aim, left click fire, right click or V melee, R reload, Q 
 weapon, E use, Space jump, H medkit, F torch, Tab options, F1 stats.
 
 With no pads plugged in both players are CPU and it plays itself.
+Two pads: pad 1 is Player 1, pad 2 is Player 2. Use the keyboard or mouse and you become Player 1,
+and the first pad takes Player 2 (so one person can play on the keyboard and one on a pad).
 
 ON SCREEN
 Each player has a health bar floating above them, amber for P1 and blue

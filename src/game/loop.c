@@ -57,9 +57,11 @@ int main(int argc,char **argv){
         double fstart=GetTime(); float dt=GetFrameTime(); if(dt>0.1f) dt=0.1f;
         static int loopN=0; if((loopN++)%60==0) scanPads();
         readPads(); latchInputs();
-        // assign pads: first pad -> P1, second -> P2
-        for(int i=0;i<2;i++){ pl[i].pad = i<npads ? i : -1; }
+        // assign pads: first pad -> P1, second -> P2. Once the keyboard and mouse are used, they're P1 and the
+        // first pad moves to P2 (one person on the keyboard, one on a pad).
         if(IsKeyDown(KEY_W)||IsKeyDown(KEY_A)||IsKeyDown(KEY_S)||IsKeyDown(KEY_D)||IsMouseButtonDown(MOUSE_BUTTON_LEFT)) kbHuman=true;
+        if(kbHuman){ pl[0].pad=-1; pl[1].pad= npads>0? 0 : -1; }
+        else for(int i=0;i<2;i++){ pl[i].pad = i<npads ? i : -1; }
         pl[0].ai = forceAI || (pl[0].pad<0 && !kbHuman);
         pl[1].ai = forceAI || pl[1].pad<0;
 
