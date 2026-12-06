@@ -52,7 +52,10 @@ static void drawWallOutlines(Rectangle view){
         float mx=(x0+x1)*0.5f-s->nx*1.0f, my=(y0+y1)*0.5f-s->ny*1.0f;          // a point just inside the solid side
         int t=tileAt((int)floorf(mx/TS),(int)floorf(my/TS)); if(t!=T_WALL&&t!=T_TWALL) continue;
         if(s->ny!=0) DrawRectangleRec((Rectangle){x0-w*0.5f,y0-w*0.5f,x1-x0+w,w},c);
-        else DrawRectangleRec((Rectangle){x0-w*0.5f,y0-w*0.5f,w,y1-y0+w},c); }
+        else DrawRectangleRec((Rectangle){x0-w*0.5f,y0-w*0.5f,w,y1-y0+w},c);
+        if(T.wall_rim>0){ Color r={150,150,160,(unsigned char)(255*clampf(T.wall_rim,0,1))}; float o=w*0.5f, k=0.8f;   // light edge just inside
+            if(s->ny!=0){ float y=y0-s->ny*o-(s->ny>0?k:0); DrawRectangleRec((Rectangle){x0,y,x1-x0,k},r); }
+            else { float x=x0-s->nx*o-(s->nx>0?k:0); DrawRectangleRec((Rectangle){x,y0,k,y1-y0},r); } } }
 }
 static int floorCell(int x,int y);
 static void drawPart(int cell,Rectangle srcFrac,Rectangle dst){   // part of a cell, srcFrac in 0..1

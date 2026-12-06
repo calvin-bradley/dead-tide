@@ -25,10 +25,11 @@
     X(pistol_mag,        12,    "pistol magazine size") \
     X(pistol_fire_delay, 13,    "ticks between pistol shots") \
     X(pistol_reload,     84,    "pistol reload time, ticks") \
-    X(wall_outline,      1.5f,  "dark outline round walls, game units wide (0 = off)") \
-    X(wall_outline_dark, 0.85f, "how dark the wall outline is, 0 to 1") \
-    X(wall_glow,         0.35f, "light walls give off themselves, so they read in the dark (0 = lit like floors)") \
-    X(wall_seen,         1.0f,  "how visible walls are outside line of sight, 0 to 1")
+    X(wall_outline,      2.0f,  "dark outline round walls, game units wide (0 = off)") \
+    X(wall_outline_dark, 0.9f,  "how dark the wall outline is, 0 to 1") \
+    X(wall_rim,          0.0f,  "thin light edge just inside the outline, 0 (off) to 1") \
+    X(wall_glow,         0.0f,  "light walls give off themselves (0 = lit like floors)") \
+    X(wall_seen,         0.5f,  "how visible walls are outside line of sight, 0 to 1")
 
 typedef struct {
 #define X(n,d,h) float n;
