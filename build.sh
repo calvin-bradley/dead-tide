@@ -3,6 +3,7 @@
 #   ./build.sh pc        build for this PC (x86_64 Linux) -> build/deadtide-pc   (quick tests, headless screenshots)
 #   ./build.sh pi        cross-build for the Raspberry Pi 5 -> build/deadtidelab
 #   ./build.sh package   pi build + Batocera Ports zip -> build/DeadTideLab.zip
+#   ./build.sh sounds    regenerate the placeholder sounds (tools/sound_forge.py)
 #   ./build.sh tiles     repaint the floor/wall tiles (tools/tile_forge.py), quick
 #   ./build.sh levels    convert the Tiled maps in levels/ (pc and pi do this anyway)
 #   ./build.sh art       rebuild assets/ from art-src/ with the Python tools
@@ -41,6 +42,7 @@ package() {
   (cd $P && rm -f ../DeadTideLab.zip && zip -qr ../DeadTideLab.zip .)
   echo "packaged build/DeadTideLab.zip"
 }
+sounds() { python3 tools/sound_forge.py; }   # regenerate the placeholder sounds in assets/sounds
 tiles() { python3 tools/tile_forge.py; }   # repaint assets/tiles.png + levels/dead-tide.tsx from tools/tile_forge.py
 art() { (cd tools && python3 build_assets.py); tiles; }
 deploy() {
@@ -52,7 +54,7 @@ deploy() {
 }
 
 case "$1" in
-  tiles) tiles;; levels) levels;; pc) pc;; pi) pi;; package) package;; art) art;; deploy) deploy;;
+  sounds) sounds;; tiles) tiles;; levels) levels;; pc) pc;; pi) pi;; package) package;; art) art;; deploy) deploy;;
   all) art; pc; package;;
   *) sed -n '2,9p' "$0";;
 esac

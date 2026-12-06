@@ -21,6 +21,14 @@ Pad: left stick move, right stick aim, right trigger fire, A use (doors, smash a
 Keyboard + mouse: WASD move, mouse aim, left click fire, E use, Space jump / vault, F torch.
 Jump hops over low things (tables, counters, crates, barrels), never through walls.
 
+## Sound
+Every sound is a file in `assets/sounds/`, listed in `assets/sounds/sounds.txt` (event, file(s), volume,
+pitch wobble, voices, range). Save `sounds.txt` while the game runs and it reloads. The current files are
+placeholders made by `tools/sound_forge.py` (`./build.sh sounds`); replace any of them with real recordings
+(wav, ogg or mp3) by editing `sounds.txt`. Good free sources: Kenney's audio packs, the Sonniss GDC bundles,
+Freesound (filter for CC0). Volume is in the START menu. If there's no sound under WSL, try
+`sudo apt install libpulse0`.
+
 ## Playtesting on the PC
 `./build/deadtide-pc --level houses --windowed 2560 1440` (Calvin's playtest size).
 

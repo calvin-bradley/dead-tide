@@ -50,6 +50,7 @@
 #include "game/shaders.c"
 #include "game/input.c"
 #include "game/state.c"
+#include "game/sound.c"
 #include "game/art.c"
 #include "game/decals.c"
 #include "game/particles.c"

@@ -21,7 +21,7 @@ static Fire *addFire(Vector2 p,int kind,float life,float size,int tx,int ty){
     return NULL;
 }
 static bool crateBurning(int tx,int ty){ for(int i=0;i<MAXFIRE;i++) if(fires[i].on&&fires[i].kind==FK_CRATE&&fires[i].tx==tx&&fires[i].ty==ty) return true; return false; }
-static void igniteCrate(int tx,int ty){ if(tileAt(tx,ty)!=T_CRATE||crateBurning(tx,ty)) return; addFire(tc(tx,ty),FK_CRATE,frange(12,17),9,tx,ty); }
+static void igniteCrate(int tx,int ty){ if(tileAt(tx,ty)!=T_CRATE||crateBurning(tx,ty)) return; sfxAt("fire_ignite",tc(tx,ty)); addFire(tc(tx,ty),FK_CRATE,frange(12,17),9,tx,ty); }
 static void igniteZombie(Zombie *z){ if(z->dead||z->burn>0) return; z->burn=frange(3.5f,5.0f); z->aware=1; }
 static void startFuse(int tx,int ty,float t){ for(int i=0;i<32;i++) if(fuses[i].on&&fuses[i].tx==tx&&fuses[i].ty==ty){ if(fuses[i].t>t) fuses[i].t=t; return; }
     for(int i=0;i<32;i++) if(!fuses[i].on){ fuses[i]=(Fuse){tx,ty,t,true}; return; } }
@@ -30,9 +30,9 @@ static void addFlash(Vector2 p,float r,Vector3 col,float inten,int life){
     for(int i=0;i<MAXFL;i++) if(flashes[i].life<=0){ Flash *f=&flashes[i]; f->p=p; f->r=r; f->col=col; f->inten=inten; f->life=f->maxLife=life; f->n=S.shadows?visPoly(p,r,3,f->poly,FLPOLY):0; return; }
 }
 static void explode(int tx,int ty){
-    doorsBlast(tc(tx,ty),70);
+    doorsBlast(tc(tx,ty),70); sfxAt("explosion",tc(tx,ty));
     if(levelMode){ Vector2 c=tc(tx,ty); bool changed=false;
-        for(int i=0;i<nStatic;i++){ Light *L=&lights[i]; float dx=L->p.x-c.x, dy=L->p.y-c.y; if(!L->broke&&dx*dx+dy*dy<150*150&&clearLine(c,L->p)){ L->broke=20+(int)(rnd()%40); if(L->kind==LK_LAMP||L->kind==LK_NEON) lampGlass(L->p); } }
+        for(int i=0;i<nStatic;i++){ Light *L=&lights[i]; float dx=L->p.x-c.x, dy=L->p.y-c.y; if(!L->broke&&dx*dx+dy*dy<150*150&&clearLine(c,L->p)){ L->broke=20+(int)(rnd()%40); if(L->kind==LK_LAMP||L->kind==LK_NEON){ lampGlass(L->p); sfxAt("light_pop",L->p); } } }
         for(int j=-3;j<=3;j++) for(int i=-3;i<=3;i++){ int x=tx+i, y=ty+j, t=tileAt(x,y); if(i*i+j*j>9) continue;
             if(t==T_TABLE||t==T_COUNTER||t==T_BARREL||t==T_CAB){ tmap[y][x]=T_FLOOR; deco[y][x]=1; changed=true; } }
         if(changed) rebuildAround(tx,ty); }
@@ -52,7 +52,7 @@ static void explode(int tx,int ty){
         if(tileAt(x,y)==T_CRATE && d<60) igniteCrate(x,y); }
     for(int i=0;i<nz;i++){ Zombie *z=&zs[i]; if(z->dead||z->aware) continue; float dx=z->p.x-p.x, dy=z->p.y-p.y; if(dx*dx+dy*dy<400*400) z->aware=1; }
 }
-static void hitBarrel(int tx,int ty){ if(++xhits[ty][tx]>=2) startFuse(tx,ty,frange(1.0f,1.6f)); else flameBurst(tc(tx,ty),3,4,6); }
+static void hitBarrel(int tx,int ty){ sfxAt("barrel_hit",tc(tx,ty)); if(++xhits[ty][tx]>=2) startFuse(tx,ty,frange(1.0f,1.6f)); else flameBurst(tc(tx,ty),3,4,6); }
 
 static void updateFire(void){
     nFiresActive=0;
@@ -84,8 +84,9 @@ static void updateFire(void){
 static const float TIPX[GUNS]={20.5f,15.0f}, TIPY[GUNS]={3.0f,3.5f};
 static void fire(Player *P){
     if(P->reload>0) return;
-    if(P->ammo<=0){ P->reload=RELOAD(P->weapon); return; }
-    P->ammo--; P->shootT=6; if(P->ammo<=0) P->reload=RELOAD(P->weapon);
+    if(P->ammo<=0){ P->reload=RELOAD(P->weapon); sfxAt("reload",P->p); return; }
+    P->ammo--; P->shootT=6; if(P->ammo<=0){ P->reload=RELOAD(P->weapon); sfxAt("reload",P->p); }
+    sfxAt(P->weapon?"pistol_shot":"rifle_shot",P->p);
     Vector2 d={cosf(P->aim),sinf(P->aim)};
     Vector2 tip={P->p.x+d.x*TIPX[P->weapon]-d.y*TIPY[P->weapon],P->p.y+d.y*TIPX[P->weapon]+d.x*TIPY[P->weapon]};
     { Vector2 b; if(firstBlock(P->p,tip,&b)) tip=b; }   // barrel through a thin wall: the shot hits the wall
@@ -104,19 +105,29 @@ static void fire(Player *P){
     if(levelMode) for(int i=0;i<nStatic;i++){ Light *L=&lights[i]; if(L->broke||(L->kind!=LK_LAMP&&L->kind!=LK_NEON)) continue;   // shoot out the lights
         Vector2 ab={hitp.x-tip.x,hitp.y-tip.y}; float l2=ab.x*ab.x+ab.y*ab.y; if(l2<1) continue;
         float t=clampf(((L->p.x-tip.x)*ab.x+(L->p.y-tip.y)*ab.y)/l2,0,1); float ex=tip.x+ab.x*t-L->p.x, ey=tip.y+ab.y*t-L->p.y;
-        if(ex*ex+ey*ey<16){ L->broke=40; lampGlass(L->p); break; } }
+        if(ex*ex+ey*ey<16){ L->broke=40; lampGlass(L->p); sfxAt("light_pop",L->p); break; } }
     addFlash(tip,140,(Vector3){1.0f,0.8f,0.45f},1.2f,3);
     if(bx>=0) hitBarrel(bx,by);
     else if(hz){
         hz->hp--; hz->hit=4; hz->p.x+=d.x*T.knockback; hz->p.y+=d.y*T.knockback;
         for(int k=0,c=0;k<MAXP&&c<6;k++) if(parts[k].life<=0){ parts[k].p=hitp; float s=frange(0.5f,2.2f), aa=a+frange(-0.6f,0.6f); parts[k].v=v2(cosf(aa)*s,sinf(aa)*s); parts[k].life=(int)frange(6,16); c++; }
+        sfxAt(hz->hp<=0?"zombie_die":"bullet_flesh",hz->p);
         if(hz->hp<=0){ splat(hz->p,9); addStamp(ST_CORPSE,hz->p,hz->ang*RAD2DEG,1,hz->var,WHITE); hz->dead=90; }
-    } else addStamp(ST_HOLE,hitp,0,1,0,(Color){30,30,30,255});
+    } else { addStamp(ST_HOLE,hitp,0,1,0,(Color){30,30,30,255}); sfxAt("bullet_wall",hitp); }
     for(int i=0;i<nz;i++){ Zombie *z=&zs[i]; if(z->dead||z->aware) continue; float dx=z->p.x-P->p.x, dy=z->p.y-P->p.y; if(dx*dx+dy*dy<260*260) z->aware=1; }
     P->cd=ROF(P->weapon);
 }
 
 static int aiWaitT;
+// Footsteps: the sound follows the floor (and crunches on broken glass).
+static void footstep(Vector2 p){
+    int tx=(int)(p.x/TS), ty=(int)(p.y/TS); if(tx<0||ty<0||tx>=MW||ty>=MH) return;
+    static const char *SURF[]={"carpet","tile","wood","hard","tile","carpet","carpet","wood","tile","tile","hard","hard","hard","hard","hard","hard","hard","hard",
+        "grass","hard","hard","hard","gravel","grass","grass","wood","carpet","tile","metal","tile","tile","hard","grass","grass"};
+    int f=ftype[ty][tx]; char ev[24]; snprintf(ev,sizeof ev,"step_%s",f<(int)(sizeof SURF/sizeof SURF[0])?SURF[f]:"hard");
+    sfxPlay(ev,&p,0.8f);
+    for(int k=0;k<2;k++) if(ovl[k][ty][tx]==CELL_MARK+28){ sfxPlay("step_glass",&p,0.8f); break; }
+}
 static void resetActors(void){
     aiWaitT=0;
     rs=0x9E3779B9u; simT=0; frameNo=0;
@@ -176,6 +187,7 @@ static void latchInputs(void){
 static void updatePlayer(int idx,float scale,Vector2 mouseWorld){
     Player *P=&pl[idx]; if(P->cd>0) P->cd--;
     if(P->jumpCD>0) P->jumpCD--;
+    if(P->vaultT==1) sfxAt("land",P->p);
     if(P->vaultT>0){ P->vaultT--; float k=1-P->vaultT/(float)(P->vaultDur?P->vaultDur:22); k=k*k*(3-2*k);   // vaulting a window or jumping
         P->p=v2(P->vaultFrom.x+(P->vaultTo.x-P->vaultFrom.x)*k,P->vaultFrom.y+(P->vaultTo.y-P->vaultFrom.y)*k); P->moving=true;
         P->useNow=false; P->useHeld=true; return; }
@@ -197,7 +209,7 @@ static void updatePlayer(int idx,float scale,Vector2 mouseWorld){
         }
         if(menuOpen){ mv=v2(0,0); wantFire=false; useDown=false; }
         P->useNow = useDown && !P->useHeld; P->useHeld = useDown;
-        if(latchTorch[idx]){ P->torch=!P->torch; latchTorch[idx]=false; }
+        if(latchTorch[idx]){ P->torch=!P->torch; latchTorch[idx]=false; sfxAt("torch_click",P->p); }
         if(latchJump[idx]){ jumpNow=true; latchJump[idx]=false; }
 
     } else {
@@ -232,7 +244,7 @@ static void updatePlayer(int idx,float scale,Vector2 mouseWorld){
     if(menuOpen) jumpNow=false;
         if(P->ai&&getenv("AUTOJUMP")&&frameNo%50==0) jumpNow=true;   // test hook
         if(jumpNow && P->jumpCD<=0 && P->vaultT==0 && tryVault(P)) jumpNow=false;   // next to a smashed window: vault instead
-        if(jumpNow && P->jumpCD<=0 && lenv(mv)<=0.2f){ P->vaultFrom=P->vaultTo=P->p; P->vaultDur=P->vaultT=16; P->jumpCD=24; jumpNow=false; }   // standing still: hop on the spot
+        if(jumpNow && P->jumpCD<=0 && lenv(mv)<=0.2f){ P->vaultFrom=P->vaultTo=P->p; P->vaultDur=P->vaultT=16; P->jumpCD=24; jumpNow=false; sfxPlay("jump",&P->p,0.6f); }   // standing still: hop on the spot
         if(jumpNow && P->jumpCD<=0){ Vector2 d=v2(mv.x/lenv(mv),mv.y/lenv(mv));   // moving: jump the way you're going
             // as far as it can go (up to 30) over floor and low stuff, landing somewhere clear; never through walls
             float best=0; Vector2 bd=d;
@@ -243,12 +255,13 @@ static void updatePlayer(int idx,float scale,Vector2 mouseWorld){
                     if(s>=6&&boxFree(q.x,q.y,6)) got=s; }
                 if(got>best+4||(k==0&&got>0)){ best=got; bd=dd; } }
             d=bd;
-            P->vaultFrom=P->p; P->vaultTo=v2(P->p.x+d.x*best,P->p.y+d.y*best); P->vaultDur=P->vaultT=18; P->jumpCD=34; }
+            P->vaultFrom=P->p; P->vaultTo=v2(P->p.x+d.x*best,P->p.y+d.y*best); sfxAt("jump",P->p); P->vaultDur=P->vaultT=18; P->jumpCD=34; }
     if(P->ai&&levelMode){ if(lenv(mv)>0.3f){ float dx=P->p.x-P->aiPrev.x, dy=P->p.y-P->aiPrev.y; if(dx*dx+dy*dy<0.02f) P->stuckT++; else if(P->stuckT<40) P->stuckT=0; }
         P->aiPrev=P->p; if(P->stuckT>40){ float s=(P->stuckT/60)%2?1:-1; mv=v2(-mv.y*s+mv.x*0.3f,mv.x*s+mv.y*0.3f); if(++P->stuckT>100) P->stuckT=0; } }
     Vector2 before=P->p; movePlayer(P,mv,T.player_speed*scale);
     Vector2 dv={P->p.x-before.x,P->p.y-before.y}; float sp=lenv(dv); P->moving=sp>0.2f;
-    if(P->moving){ float ta=atan2f(dv.y,dv.x); P->moveAng+=clampf(angDiff(P->moveAng,ta),-0.25f,0.25f); P->feetT+=sp*0.09f; } else P->moveAng=P->aim;
+    if(P->moving){ float ta=atan2f(dv.y,dv.x); P->moveAng+=clampf(angDiff(P->moveAng,ta),-0.25f,0.25f);
+        int before=(int)(P->feetT/5); P->feetT+=sp*0.09f; if((int)(P->feetT/5)!=before&&P->vaultT==0) footstep(P->p); } else P->moveAng=P->aim;
     P->animT+=P->moving?0.25f:0.15f; if(P->shootT>0) P->shootT--;
     if(P->reload>0){ if(--P->reload==0) P->ammo=MAG(P->weapon); }
     else if(wantFire && P->cd<=0) fire(P);
@@ -266,9 +279,10 @@ static void updateZombies(void){
             if(z->burn<=0){ addStamp(ST_BURNTCORPSE,z->p,z->ang*RAD2DEG,1,z->var,WHITE); addStamp(ST_SCORCH,z->p,frange(0,360),22,0,WHITE); z->dead=90; z->burn=0; continue; } }
         Vector2 dir; Player *np=&pl[0]; Vector2 d0={pl[0].p.x-z->p.x,pl[0].p.y-z->p.y}, d1={pl[1].p.x-z->p.x,pl[1].p.y-z->p.y};
         Vector2 dn=d0; if(lenv(d1)<lenv(d0)){ np=&pl[1]; dn=d1; } float dl=lenv(dn);
-        if(!z->aware){ if(dl<110 || (dl<300 && ((i+frameNo)%20==0) && clearLine(z->p,np->p))) z->aware=1; }
+        if(!z->aware){ if(dl<110 || (dl<300 && ((i+frameNo)%20==0) && clearLine(z->p,np->p))){ z->aware=1;
+                static int lastAlert; if(frameNo-lastAlert>20||frameNo<lastAlert){ lastAlert=frameNo; sfxAt("zombie_alert",z->p); } } }
         else if(dl>650) z->aware=0;
-        if(z->aware && dl<20) z->attackT++; else z->attackT=0;
+        if(z->aware && dl<20){ if(z->attackT++%50==0) sfxAt("zombie_attack",z->p); } else z->attackT=0;
         if(z->aware && dl<24){ dir=v2(dn.x/dl,dn.y/dl); }
         else if(z->aware && stepField(distP,z->p,&dir)){}
         else { if(rnd()%120==0) z->wander=frange(-PI,PI); dir=v2(cosf(z->wander)*0.35f,sinf(z->wander)*0.35f); }
@@ -296,6 +310,9 @@ static void simStep(Vector2 mouseWorld){
     if(getenv("LABDBG")&&frameNo%60==0) printf("f%d P1 %.0f,%.0f  P2 %.0f,%.0f d=%d\n",frameNo,pl[0].p.x,pl[0].p.y,pl[1].p.x,pl[1].p.y,(int)distB[(int)(pl[1].p.y/TS)][(int)(pl[1].p.x/TS)]);
     updateZombies();
     doorTick();
+    if(frameNo%25==0&&nz>0){ Zombie *z=&zs[(frameNo*7919u)%(unsigned)nz];   /* no rnd(): sound must not change the game */        // now and then, one nearby zombie groans
+        if(!z->dead&&(z->aware||frameNo%75==0)) sfxAt(z->aware?"zombie_groan":"zombie_idle",z->p); }
+    if(frameNo%18==0) for(int i=0;i<MAXFIRE;i++){ int k=(i+frameNo)%MAXFIRE; if(fires[k].on){ sfxAt("fire_crackle",fires[k].p); break; } }
     for(int i=0;i<MAXP;i++) if(parts[i].life>0){ parts[i].p.x+=parts[i].v.x; parts[i].p.y+=parts[i].v.y; parts[i].v.x*=0.85f; parts[i].v.y*=0.85f;
         if(--parts[i].life==0 && !solidPx(parts[i].p.x,parts[i].p.y)){ unsigned char r=(unsigned char)frange(60,95); addStamp(ST_DROP,parts[i].p,0,frange(0.5f,1.2f),0,(Color){r,(unsigned char)(r/8),(unsigned char)(r/8),255}); } }
     for(int i=0;i<MAXTR;i++) if(tracers[i].life>0) tracers[i].life--;

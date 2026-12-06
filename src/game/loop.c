@@ -32,6 +32,7 @@ int main(int argc,char **argv){
     SetTargetFPS(0); rlDisableBackfaceCulling();
 
     if(!loadArt()){ printf("Could not load assets/ folder\n"); CloseWindow(); return 1; }
+    soundInit();
     shLight=LoadShaderFromMemory(VS_LIGHT,FS_LIGHT); shCone=LoadShaderFromMemory(VS_LIGHT,FS_CONE); shLit=LoadShaderFromMemory(NULL,FS_LIT); shSpr=LoadShaderFromMemory(NULL,FS_SPR);
     shBright=LoadShaderFromMemory(NULL,FS_BRIGHT); shBlur=LoadShaderFromMemory(NULL,FS_BLUR); shFinal=LoadShaderFromMemory(NULL,FS_FINAL); shPost=LoadShaderFromMemory(NULL,FS_POST);
     uP_bloom=GetShaderLocation(shPost,"texBloom"); uP_noise=GetShaderLocation(shPost,"texNoise"); uP_bloomOn=GetShaderLocation(shPost,"bloomOn"); uP_grainOn=GetShaderLocation(shPost,"grainOn"); uP_ofs=GetShaderLocation(shPost,"noiseOfs");
@@ -94,7 +95,7 @@ int main(int argc,char **argv){
             EndDrawing(); WaitTime(0.02); continue; }
         double ts=GetTime();
         replayMode = benchOn||stressOn;
-        tuneTick(replayMode,dt); levelTick(dt);
+        tuneTick(replayMode,dt); levelTick(dt); soundTick(replayMode);
         if(replayMode){ simStep(mouseWorld); acc=0; }   // timedemo: exactly one game step per drawn frame
         else { acc+=dt; int steps=0; while(acc>=STEP && steps<4){ simStep(mouseWorld); acc-=STEP; steps++; } if(steps==4) acc=0; }
         tSimCPU=GetTime()-ts;

@@ -75,6 +75,8 @@ static bool leafAt(float x,float y){
 static void setBlocking(Door *D,bool b){
     if(D->blocking==b) return; D->blocking=b;
     if(getenv("DOORDBG")) printf("door %d (kind %d) %s at frame %d\n",(int)(D-doors),D->kind,b?"shut":"open",frameNo);
+    { Vector2 c=doorCentre(D); switch(D->kind){ case DK_SWING: case DK_USE: sfxAt(b?"door_close":"door_open",c); break;
+        case DK_SLIDE: case DK_AUTO: if(!b) sfxAt(D->kind==DK_AUTO?"door_auto":"door_slide",c); break; default: break; } }
     int t= !b?T_FLOOR: D->kind==DK_GLASS?T_GLASS: (D->kind==DK_ROLLER||D->kind==DK_UPOVER)?T_GARAGE: T_DOOR;
     for(int k=0;k<D->len;k++){ int x=D->x+(D->axis==1?k:0), y=D->y+(D->axis==2?k:0); tmap[y][x]=(unsigned char)t; }
     Vector2 c=doorCentre(D); rebuildAround((int)(c.x/TS),(int)(c.y/TS));
@@ -121,7 +123,7 @@ static void scatterGlass(Door *D){   // broken glass on the floor, both sides
 static void breakGlass(Door *D,Vector2 at){
     if(D->broken) return;
     if(D->kind!=DK_GLASS&&D->kind!=DK_AUTO) return;
-    D->broken=true; scatterGlass(D);
+    D->broken=true; scatterGlass(D); sfxAt("glass_smash",doorCentre(D));
     if(getenv("DOORDBG")) printf("glass %d smashed at frame %d\n",(int)(D-doors),frameNo);
     if(D->kind==DK_AUTO){ D->blocking=false; setBlocking(D,false); D->blocking=false; }
     makeNoise(at,340);
@@ -153,27 +155,28 @@ static void tryUse(Door *D,Player *P,int pi){
     if(D->kind==DK_AUTO) return;
     if(D->kind==DK_SWING){   // A slams an open swing door shut, or flings a shut one open away from you
         bool open=fabsf(D->ang)>0.3f; snprintf(prompt[pi],sizeof prompt[pi],"%s: %s",btn,open?"close":"open");
-        if(P->useNow){ if(open) D->angVel=(D->ang>0?-1:1)*0.11f;
+        if(P->useNow){ sfxAt(open?"door_slam":"door_open",doorCentre(D)); if(open) D->angVel=(D->ang>0?-1:1)*0.11f;
             else { float a,c; doorLocal(D,P->p,&a,&c); D->angVel=(D->oneway?D->oneway:(c<0?1:-1))*0.11f; } D->clearT=0; }
         return; }
     bool garage = D->kind==DK_ROLLER||D->kind==DK_UPOVER;
     if(D->locked){
         if(D->key[0]&&teamHasKey(D->key)){ snprintf(prompt[pi],sizeof prompt[pi],"%s: unlock (%s key)",btn,D->key);
-            if(P->useNow){ D->locked=false; say("Unlocked"); } return; }
+            if(P->useNow){ D->locked=false; say("Unlocked"); sfxAt("door_unlock",P->p); } return; }
         if(teamCrowbar){
             snprintf(prompt[pi],sizeof prompt[pi],"Hold %s: force it with the crowbar",btn);
             if(P->useHeld){ P->useT+=STEP; promptProg[pi]=P->useT/(garage?4.0f:3.0f);
-                if(++D->noiseT%30==0) makeNoise(doorCentre(D),260);
+                if(++D->noiseT%30==0){ makeNoise(doorCentre(D),260); sfxAt("crowbar",doorCentre(D)); }
                 if(promptProg[pi]>=1){ D->locked=false; P->useT=0; makeNoise(doorCentre(D),360); say("Forced open"); } }
             else P->useT=0;
             return; }
         if(D->key[0]) snprintf(prompt[pi],sizeof prompt[pi],"Locked: needs the %s key",D->key); else snprintf(prompt[pi],sizeof prompt[pi],"Locked");
+        if(P->useNow) sfxAt("door_locked",doorCentre(D));
         return; }
     bool isOpen = D->kind==DK_USE? fabsf(D->angTarget)>0.5f : D->target>0.5f;
     snprintf(prompt[pi],sizeof prompt[pi],"%s: %s",btn,isOpen?"close":"open");
     if(!P->useNow) return;
     if(D->kind==DK_USE){ float a,c; doorLocal(D,P->p,&a,&c); D->angTarget= isOpen? 0 : D->oneway? D->oneway*1.5f : (c<0? 1.5f : -1.5f); }   // opens away from you (or its one way)
-    else { D->target= isOpen?0:1; if(garage) makeNoise(doorCentre(D),300); }
+    else { D->target= isOpen?0:1; if(garage){ makeNoise(doorCentre(D),300); sfxAt(D->kind==DK_ROLLER?"garage_roll":"garage_upover",doorCentre(D)); } else sfxAt("door_slide",doorCentre(D)); }
 }
 
 // The jump button next to a smashed window vaults through it. Returns true if it did.
@@ -182,7 +185,7 @@ static bool tryVault(Player *P){
         float a,c; doorLocal(D,P->p,&a,&c); Vector2 nn=dN(D); float dir= c<0? 1: -1;
         if(getenv("DOORDBG")) printf("vault from across %.1f at frame %d\n",c,frameNo);
         for(float to=12;to<=24;to+=2){ Vector2 q={P->p.x+nn.x*(dir*to-c),P->p.y+nn.y*(dir*to-c)};   // land clear of anything on the far side
-            if(boxFree(q.x,q.y,6)){ P->vaultFrom=P->p; P->vaultTo=q; P->vaultDur=P->vaultT=22; makeNoise(P->p,120); return true; } }
+            if(boxFree(q.x,q.y,6)){ P->vaultFrom=P->p; P->vaultTo=q; P->vaultDur=P->vaultT=22; makeNoise(P->p,120); sfxAt("vault",P->p); return true; } }
         return true; }   // a broken window but nowhere to land: don't jump into it either
     return false;
 }
@@ -192,8 +195,8 @@ static void doorTick(void){
     for(int k=0;k<npicks;k++){ Pickup *K=&picks[k]; if(K->taken) continue;
         for(int i=0;i<2;i++){ Vector2 d={pl[i].p.x-K->p.x,pl[i].p.y-K->p.y}; if(d.x*d.x+d.y*d.y>14*14) continue;
             K->taken=true; char m[64];
-            if(!strcmp(K->item,"crowbar")){ teamCrowbar=true; say("Picked up a crowbar"); }
-            else { if(nTeamKeys<8) snprintf(teamKeys[nTeamKeys++],16,"%s",K->item); snprintf(m,sizeof m,"Picked up the %s key",K->item); say(m); }
+            if(!strcmp(K->item,"crowbar")){ teamCrowbar=true; say("Picked up a crowbar"); sfxAt("pickup_crowbar",K->p); }
+            else { sfxAt("pickup_key",K->p); if(nTeamKeys<8) snprintf(teamKeys[nTeamKeys++],16,"%s",K->item); snprintf(m,sizeof m,"Picked up the %s key",K->item); say(m); }
             break; } }
     for(int n=0;n<ndoors;n++){ Door *D=&doors[n]; float L=D->len*TS;
         Vector2 hc=doorCentre(D); float reach=L+20;
@@ -217,7 +220,7 @@ static void doorTick(void){
                         // positive angle turns the leaf toward +across; push it away from the side they're on
                         float sgn = D->axis==1? (side>0?-1:1) : (side>0?1:-1);
                         D->angVel+= sgn*push; D->clearT=0;
-                        if(isP && fabsf(D->angVel)>0.06f) makeNoise(hc,150); }
+                        if(isP && fabsf(D->angVel)>0.06f){ makeNoise(hc,150); static int lastBang; if(frameNo-lastBang>20||frameNo<lastBang){ lastBang=frameNo; sfxAt("door_bang",hc); } } }
                     if(!isP) { zPush=true; zSide=side; } else D->clearT=0;
                 }
                 if(++D->clearT>150) D->angVel+= -D->ang*0.004f;          // drifts shut once nobody's touching it
@@ -239,8 +242,8 @@ static void doorTick(void){
             // zombies bash shut use doors
             if(D->kind==DK_USE && fabsf(D->ang)<0.05f){
                 for(int i=0;i<nz;i++){ Zombie *z=&zs[i]; if(z->dead||!z->aware) continue; if(inDoorway(D,z->p,12)){ zPush=true; zSide=0; break; } }
-                if(zPush && !D->broken){ if(--D->hp<=0){ D->broken=true; D->locked=false; float a,c; doorLocal(D,zs[0].p,&a,&c); D->angTarget=1.5f; makeNoise(hc,300); }
-                    else if(D->hp%60==0) makeNoise(hc,200); } }
+                if(zPush && !D->broken){ if(--D->hp<=0){ D->broken=true; sfxAt("door_break",hc); D->locked=false; float a,c; doorLocal(D,zs[0].p,&a,&c); D->angTarget=1.5f; makeNoise(hc,300); }
+                    else if(D->hp%60==0){ makeNoise(hc,200); sfxAt("door_bash",hc); } } }
             // shut (and still) blocks the room lamps' light; moving or open, the leaf does the blocking
             bool shut=fabsf(D->ang)<0.06f&&fabsf(D->angVel)<0.01f;
             if(shut==D->blocking) D->stableT=0; else if(++D->stableT>12){ setBlocking(D,shut); D->stableT=0; }
