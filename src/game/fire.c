@@ -162,6 +162,14 @@ static void movePlayer(Player *P,Vector2 mv,float speed){
 
 static float angDiff(float a,float b){ float d=fmodf(b-a+3*PI,2*PI)-PI; return d; }
 
+// Button taps are caught every drawn frame and held for the next game step: at high frame rates some frames
+// have no game step, and a tap on one of those would otherwise be lost.
+static bool latchJump[2], latchTorch[2];
+static void latchInputs(void){
+    for(int i=0;i<2;i++){ Player *P=&pl[i]; if(P->ai) continue;
+        if(P->pad>=0){ if(PRESSED(P->pad,b)) latchJump[i]=true; if(PRESSED(P->pad,y)) latchTorch[i]=true; }
+        else if(i==0&&kbHuman){ if(IsKeyPressed(KEY_SPACE)) latchJump[i]=true; if(IsKeyPressed(KEY_F)) latchTorch[i]=true; } }
+}
 static void updatePlayer(int idx,float scale,Vector2 mouseWorld){
     Player *P=&pl[idx]; if(P->cd>0) P->cd--;
     if(P->jumpCD>0) P->jumpCD--;
@@ -176,18 +184,18 @@ static void updatePlayer(int idx,float scale,Vector2 mouseWorld){
             if(fabsf(s->rx)>0.25f||fabsf(s->ry)>0.25f){ aimTo=atan2f(s->ry,s->rx); aimSet=true; }   // right stick aims only; the trigger fires
             else if(lenv(mv)>0.2f){ aimTo=atan2f(mv.y,mv.x); aimSet=true; }
             if(s->rt>0.3f||s->rb) wantFire=true;
-            if(PRESSED(pi,y)) P->torch=!P->torch;
-            useDown=s->a; if(PRESSED(pi,b)) jumpNow=true;
+            useDown=s->a;
         } else if(idx==0 && kbHuman){
             if(IsKeyDown(KEY_W)) mv.y-=1; if(IsKeyDown(KEY_S)) mv.y+=1; if(IsKeyDown(KEY_A)) mv.x-=1; if(IsKeyDown(KEY_D)) mv.x+=1;
             aimTo=atan2f(mouseWorld.y-P->p.y,mouseWorld.x-P->p.x); aimSet=true;
             if(IsMouseButtonDown(MOUSE_BUTTON_LEFT)) wantFire=true;
-            if(IsKeyPressed(KEY_SPACE)) jumpNow=true;
-            if(IsKeyPressed(KEY_F)) P->torch=!P->torch;
+
             useDown=IsKeyDown(KEY_E);
         }
         if(menuOpen){ mv=v2(0,0); wantFire=false; useDown=false; }
         P->useNow = useDown && !P->useHeld; P->useHeld = useDown;
+        if(latchTorch[idx]){ P->torch=!P->torch; latchTorch[idx]=false; }
+        if(latchJump[idx]){ jumpNow=true; latchJump[idx]=false; }
 
     } else {
         // AI: P1 roams between rooms, P2 follows P1. Both shoot what they can see.
@@ -222,8 +230,14 @@ static void updatePlayer(int idx,float scale,Vector2 mouseWorld){
         if(jumpNow && P->jumpCD<=0 && P->vaultT==0 && tryVault(P)) jumpNow=false;   // next to a smashed window: vault instead
         if(jumpNow && P->jumpCD<=0){ Vector2 d= lenv(mv)>0.2f? v2(mv.x/lenv(mv),mv.y/lenv(mv)) : v2(cosf(P->aim),sinf(P->aim));
             // as far as it can go (up to 30) over floor and low stuff, landing somewhere clear; never through walls
-            float best=0; for(float s=0;s<=30;s+=1.5f){ Vector2 q={P->p.x+d.x*s,P->p.y+d.y*s}; int t=tileAt((int)floorf(q.x/TS),(int)floorf(q.y/TS));
-                if(!(t==T_FLOOR||isLow(t))||(t==T_FLOOR&&solidPx(q.x,q.y))) break; if(s>=6&&boxFree(q.x,q.y,6)) best=s; }
+            float best=0; Vector2 bd=d;
+            static const float tryA[7]={0,0.25f,-0.25f,0.5f,-0.5f,0.8f,-0.8f};   // straight on first, then a little either side
+            for(int k=0;k<7&&best<12;k++){ float ca=cosf(tryA[k]), sa=sinf(tryA[k]); Vector2 dd={d.x*ca-d.y*sa,d.x*sa+d.y*ca}; float got=0;
+                for(float s=0;s<=30;s+=1.5f){ Vector2 q={P->p.x+dd.x*s,P->p.y+dd.y*s};
+                    if(solidPx(q.x,q.y)&&!isLow(tileAt((int)floorf(q.x/TS),(int)floorf(q.y/TS)))) break;   // walls, doors, glass: can't go over
+                    if(s>=6&&boxFree(q.x,q.y,6)) got=s; }
+                if(got>best+4||(k==0&&got>0)){ best=got; bd=dd; } }
+            d=bd;
             P->vaultFrom=P->p; P->vaultTo=v2(P->p.x+d.x*best,P->p.y+d.y*best); P->vaultDur=P->vaultT=18; P->jumpCD=34; }
     if(P->ai&&levelMode&&!replayMode){ if(lenv(mv)>0.3f){ float dx=P->p.x-P->aiPrev.x, dy=P->p.y-P->aiPrev.y; if(dx*dx+dy*dy<0.02f) P->stuckT++; else if(P->stuckT<40) P->stuckT=0; }
         P->aiPrev=P->p; if(P->stuckT>40){ float s=(P->stuckT/60)%2?1:-1; mv=v2(-mv.y*s+mv.x*0.3f,mv.x*s+mv.y*0.3f); if(++P->stuckT>100) P->stuckT=0; } }

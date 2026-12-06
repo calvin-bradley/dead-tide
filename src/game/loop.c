@@ -54,7 +54,7 @@ int main(int argc,char **argv){
     while(!WindowShouldClose() && !quitReq){
         double fstart=GetTime(); float dt=GetFrameTime(); if(dt>0.1f) dt=0.1f;
         static int loopN=0; if((loopN++)%60==0) scanPads();
-        readPads();
+        readPads(); latchInputs();
         // assign pads: first pad -> P1, second -> P2
         for(int i=0;i<2;i++){ pl[i].pad = i<npads ? i : -1; }
         if(IsKeyDown(KEY_W)||IsKeyDown(KEY_A)||IsKeyDown(KEY_S)||IsKeyDown(KEY_D)||IsMouseButtonDown(MOUSE_BUTTON_LEFT)) kbHuman=true;
