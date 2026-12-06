@@ -68,5 +68,12 @@ static bool occlPx(float x,float y){ int tx=(int)floorf(x/TS), ty=(int)floorf(y/
 // players path through doors (swing doors open, use doors open for the CPU player) but not windows.
 static bool walkable(int t,bool zombie){ return t==T_FLOOR || t==T_DOOR || (zombie && t==T_GLASS); }
 // A box of half-size r is clear: corners, edge middles and centre, so thin walls can't slip between the corners.
+static bool boxFree(float x,float y,float r);
+// Somehow inside something solid (a door shut on you, a shove into a corner)? Hop out to the nearest clear spot.
+static void unstick(Vector2 *p,float r){
+    if(boxFree(p->x,p->y,r)) return;
+    for(float d=1;d<=12;d+=1) for(int k=0;k<16;k++){ float a=k*PI/8; float x=p->x+cosf(a)*d, y=p->y+sinf(a)*d;
+        if(boxFree(x,y,r)){ p->x=x; p->y=y; return; } }
+}
 static bool boxFree(float x,float y,float r){
     for(int j=-1;j<=1;j++) for(int i=-1;i<=1;i++) if(solidPx(x+i*r,y+j*r)) return false; return true; }

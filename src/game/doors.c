@@ -17,7 +17,7 @@
 enum { DK_SWING, DK_USE, DK_GLASS, DK_ROLLER, DK_UPOVER, DK_SLIDE, DK_AUTO };
 #define MAXDOOR 128
 #define MAXPICK 32
-#define LEAF_HALF 1.6f
+#define LEAF_HALF 3.0f   /* same half-thickness as a shut door's footprint (TW0..TW1), so nobody ends up inside it */
 typedef struct {
     int kind, x, y, len, axis;      // first tile, length in tiles, axis 1 across / 2 up-down
     bool locked0, locked, blocking, broken;
@@ -148,7 +148,12 @@ static void tryUse(Door *D,Player *P,int pi){
                 for(float to=12;to<=24;to+=2){ Vector2 q={P->p.x+n.x*(dir*to-c),P->p.y+n.y*(dir*to-c)};
                     if(boxFree(q.x,q.y,6)){ P->vaultFrom=P->p; P->vaultTo=q; P->vaultT=22; makeNoise(P->p,120); break; } } } }
         return; }
-    if(D->kind==DK_SWING||D->kind==DK_AUTO) return;
+    if(D->kind==DK_AUTO) return;
+    if(D->kind==DK_SWING){   // A slams an open swing door shut, or flings a shut one open away from you
+        bool open=fabsf(D->ang)>0.3f; snprintf(prompt[pi],sizeof prompt[pi],"%s: %s",btn,open?"close":"open");
+        if(P->useNow){ if(open) D->angVel=(D->ang>0?-1:1)*0.11f;
+            else { float a,c; doorLocal(D,P->p,&a,&c); D->angVel=(c<0?1:-1)*0.11f; } D->clearT=0; }
+        return; }
     bool garage = D->kind==DK_ROLLER||D->kind==DK_UPOVER;
     if(D->locked){
         if(D->key[0]&&teamHasKey(D->key)){ snprintf(prompt[pi],sizeof prompt[pi],"%s: unlock (%s key)",btn,D->key);
@@ -257,7 +262,9 @@ static void doorTick(void){
             if(shut!=D->blocking) setBlocking(D,shut);
         }
         // use / A: the nearest door to each player (the CPU player just opens unlocked doors it walks into)
-        for(int i=0;i<2;i++){ Player *P=&pl[i]; if(i!=nearP&&!inDoorway(D,P->p,26)) continue;
+        for(int i=0;i<2;i++){ Player *P=&pl[i];
+            bool nearLeaf=false; if(hasLeaf(D)){ Vector2 la[2],lb[2]; int nl=doorLeaves(D,la,lb); for(int k=0;k<nl;k++) if(segDist(P->p,la[k],lb[k],NULL)<20) nearLeaf=true; }
+            if(i!=nearP&&!inDoorway(D,P->p,26)&&!nearLeaf) continue;
             if(P->ai&&getenv("AUTOUSE")&&i==0){ if(frameNo%40==0) P->useNow=true; if(!prompt[i][0]) tryUse(D,P,i); continue; }   // test hook
             if(P->ai){ if(!D->locked&&inDoorway(D,P->p,14)){ if(D->kind==DK_USE&&fabsf(D->angTarget)<0.5f){ float a,c; doorLocal(D,P->p,&a,&c); D->angTarget=c<0?1.5f:-1.5f; }
                     if(D->kind==DK_SLIDE) D->target=1; } continue; }
