@@ -18,8 +18,8 @@ static void boxBlur(float (*src)[AOW],float (*dst)[AOW],int r,bool horiz){
 
 static unsigned char aoPx[AOH][AOW][4];
 static float aoValue(int x,int y){ int t=tmap[y/AOS][x/AOS]; return t==T_WALL?1.0f: t==T_TWALL?(occlPx(x*(float)TS/AOS+0.5f,y*(float)TS/AOS+0.5f)?1.0f:0.0f): occl(t)?0.7f: 0.0f; }
-static void aoWrite(int x0,int y0,int x1,int y1){
-    for(int y=y0;y<y1;y++) for(int x=x0;x<x1;x++){ float v=1.0f-0.6f*aoBuf[y][x]; unsigned char c=(unsigned char)(v*255); aoPx[y][x][0]=aoPx[y][x][1]=aoPx[y][x][2]=c; aoPx[y][x][3]=255; } }
+static void aoWrite(int x0,int y0,int x1,int y1){   // solid spots stay 1: walls and props aren't darkened, only the floor round them
+    for(int y=y0;y<y1;y++) for(int x=x0;x<x1;x++){ float v= aoValue(x,y)>0? 1.0f : 1.0f-0.6f*aoBuf[y][x]; unsigned char c=(unsigned char)(v*255); aoPx[y][x][0]=aoPx[y][x][1]=aoPx[y][x][2]=c; aoPx[y][x][3]=255; } }
 static void buildAO(void){   // the whole map (level start, restart)
     for(int y=0;y<AOH;y++) for(int x=0;x<AOW;x++) aoBuf[y][x]=aoValue(x,y);
     for(int pass=0;pass<2;pass++){ boxBlur(aoBuf,aoTmp,5,true); boxBlur(aoTmp,aoBuf,5,false); }

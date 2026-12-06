@@ -292,6 +292,8 @@
  <tile id="463" type="(object art) crowbar"/>
  <tile id="464" type="(object art) key"/>
  <tile id="465" type="(object art) window frame"/>
+ <tile id="466" type="(engine) wall outline"/>
+ <tile id="467" type="(engine) wall rim"/>
  <tile id="504" type="mark: centre line dash"/>
  <tile id="505" type="mark: lane line dash"/>
  <tile id="506" type="mark: solid line, middle"/>

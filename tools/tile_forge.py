@@ -314,6 +314,8 @@ SOLIDS = [  # cell 448 onwards: (name, painter or (column, row) in art-src/props
     ('(object art) up-and-over door', lambda v: upover()), ('(object art) crowbar', lambda v: crowbar()),
     ('(object art) key', lambda v: key_icon()),
     ('(object art) window frame', lambda v: rgba(base((228, 228, 222), 0.03, 0.05, 6))),
+    ('(engine) wall outline', lambda v: np.concatenate([np.full((TP, TP, 3), 0.03, np.float32), np.full((TP, TP, 1), 0.9, np.float32)], 2)),
+    ('(engine) wall rim', lambda v: np.concatenate([np.full((TP, TP, 3), 0.6, np.float32), np.full((TP, TP, 1), 0.25, np.float32)], 2)),
 ]
 
 
