@@ -1,6 +1,9 @@
 // DEAD TIDE: loop and main() (part of the unity build, included by src/main.c)
 // ------------------------------------------------------------------ main
 int main(int argc,char **argv){
+#ifdef _WIN32
+    { char lp[1200]; snprintf(lp,sizeof lp,"%slog.txt",GetApplicationDirectory()); freopen(lp,"w",stdout); setvbuf(stdout,NULL,_IONBF,0); }   // no console on Windows: log to a file
+#endif
     int testFrames=0; const char *testShot="shot.png"; int winW=0, winH=0; bool windowed=false, benchArg=false;
     for(int i=1;i<argc;i++){
         if(!strcmp(argv[i],"--test")&&i+2<argc){ testFrames=atoi(argv[++i]); testShot=argv[++i]; forceAI=true; }
