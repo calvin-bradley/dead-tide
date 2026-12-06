@@ -130,7 +130,6 @@ static void thinWallSegments(void){
                 else if(d==1) addSeg(x1,y0,x1,y1,1,0); else addSeg(x0,y0,x0,y1,-1,0); } } }
 }
 static void buildSegments(void){
-    aoDirty=true;
     buildThinMask();
     nsegs=0;
     for(int y=0;y<=MH;y++){ int run=0; float sx=0;

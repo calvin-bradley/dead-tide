@@ -45,7 +45,7 @@ static void drawTileTurned(int cell,float x,float y,int turn){
 // Dark outline along every wall edge (thick and thin walls, not props). Drawn unlit, so the layout of the
 // walls always reads, even in the dark; what's inside rooms still needs light and line of sight.
 static void drawWallOutlines(Rectangle view){
-    float w=T.wall_outline; if(w<=0) return; Color c={8,8,10,(unsigned char)(255*clampf(T.wall_outline_dark,0,1))};
+    float w=benchNoOutline?0:T.wall_outline; if(w<=0) return; Color c={8,8,10,(unsigned char)(255*clampf(T.wall_outline_dark,0,1))};
     for(int i=0;i<nsegs;i++){ Seg *s=&segs[i];
         float x0=fminf(s->a.x,s->b.x), x1=fmaxf(s->a.x,s->b.x), y0=fminf(s->a.y,s->b.y), y1=fmaxf(s->a.y,s->b.y);
         if(x1<view.x-8||x0>view.x+view.width+8||y1<view.y-8||y0>view.y+view.height+8) continue;

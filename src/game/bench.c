@@ -6,7 +6,7 @@ static const char *glRenderer(void){ typedef const unsigned char *(*F)(unsigned 
 // Every stage resets the world and draws exactly BENCH_FRAMES frames, one game step per frame, so every stage
 // shows the same frames in the same order whatever the frame rate. The players walk a fixed route.
 // A fingerprint of the world at the end of each stage proves the run really was the same.
-typedef struct { const char *name; int res, zombies; bool shadows, los, bloom, normals; int lmode; bool half, batch, fire; bool classic; } Stage;
+typedef struct { const char *name; int res, zombies; bool shadows, los, bloom, normals; int lmode; bool half, batch, fire; bool classic; bool noAO, pointTiles, noOutline; } Stage;
 static const Stage STAGES[]={
     {"A  960x540 / 320 light (default)",     1, 300,true, true, true, true, 0,true, true,true},
     {"   1280x720 / 320 light",              2, 300,true, true, true, true, 0,true, true,true},
@@ -20,6 +20,9 @@ static const Stage STAGES[]={
     {"   default, no normal-lit sprites",    1, 300,true, true, true, false,0,true, true,true},
     {"   default, no fires (different run)", 1, 300,true, true, true, true, 0,true, true,false},
     {"   default, 600 zombies (different run)",1,600,true,true, true, true, 0,true, true,true},
+    {"   default, no wall shadows",          1, 300,true, true, true, true, 0,true, true,true, false,true},
+    {"   default, tiles not smoothed",       1, 300,true, true, true, true, 0,true, true,true, false,false,true},
+    {"   default, no wall outlines",         1, 300,true, true, true, true, 0,true, true,true, false,false,false,true},
     {"A  960x540 / 320 light (repeat)",      1, 300,true, true, true, true, 0,true, true,true},
 };
 #define NSTAGES ((int)(sizeof(STAGES)/sizeof(STAGES[0])))
@@ -49,7 +52,7 @@ static unsigned int worldPrint(void){   // FNV hash of everything the game decid
     for(int y=0;y<MH;y++) for(int x=0;x<MW;x++) HV(tmap[y][x])
     return h;
 }
-static void applyStage(int i){ const Stage *s=&ST[i]; int old=S.resIdx; bool oh=S.halfLight; S.resIdx=s->res; nz=s->zombies; S.shadows=s->shadows; S.los=s->los; S.bloom=s->bloom; S.normals=s->normals; S.lightsMode=s->lmode; S.halfLight=s->half; S.batch=s->batch; benchFire=s->fire; S.fastFinal=!s->classic; if(old!=S.resIdx||oh!=S.halfLight) makeTargets(); T=TUNE_DEF; resetActors(); routeIdx=0; vrs=0x1234567u;
+static void applyStage(int i){ S.ao=!ST[i].noAO; SetTextureFilter(texTiles,ST[i].pointTiles?TEXTURE_FILTER_POINT:TEXTURE_FILTER_BILINEAR); benchNoOutline=ST[i].noOutline; const Stage *s=&ST[i]; int old=S.resIdx; bool oh=S.halfLight; S.resIdx=s->res; nz=s->zombies; S.shadows=s->shadows; S.los=s->los; S.bloom=s->bloom; S.normals=s->normals; S.lightsMode=s->lmode; S.halfLight=s->half; S.batch=s->batch; benchFire=s->fire; S.fastFinal=!s->classic; if(old!=S.resIdx||oh!=S.halfLight) makeTargets(); T=TUNE_DEF; resetActors(); routeIdx=0; vrs=0x1234567u;
     bSum=bSim=bBuild=bSwap=bGL=bGS=bGB=bGF=0; bFrames=bProbes=0; nbw=0; }
 static int cmpd(const void *a,const void *b){ float x=*(const float*)a,y=*(const float*)b; return (x<y)-(x>y); }
 static float readTemp(void){ FILE *f=fopen("/sys/class/thermal/thermal_zone0/temp","r"); if(!f) return -1; int v=0; int ok=fscanf(f,"%d",&v); fclose(f); return ok==1? v/1000.0f : -1; }
@@ -104,7 +107,7 @@ static void benchHistory(FILE *out){
     h=fopen(path,"a"); if(h){ fprintf(h,"%s %-12s %-10s %6.1f %6.1f   (fps, 1%% low at the default setting)\n",ds,kind,GIT_REV,fps,low); fclose(h); }
 }
 static void finishBench(void){
-    benchOn=false; benchCooling=false; showBench=true; S=preBench; nz=preNz; makeTargets(); SDL_GL_SetSwapInterval(S.vsync?1:0); forceAI=false;
+    benchOn=false; benchCooling=false; showBench=true; S=preBench; benchNoOutline=false; SetTextureFilter(texTiles,TEXTURE_FILTER_BILINEAR); nz=preNz; makeTargets(); SDL_GL_SetSwapInterval(S.vsync?1:0); forceAI=false;
     char path[1024]; snprintf(path,sizeof path,"%s%s",GetApplicationDirectory(),levelMode?"bench_level.txt":"bench.txt"); FILE *f=fopen(path,"w"); if(!f) return;
     if(benchStage<NST) fprintf(f,"(stopped early)\n");
     fprintf(f,"DEAD TIDE benchmark (%s), code %s\nGL: %s\n",levelMode?levelName:"Light Lab map",GIT_REV,glRenderer());

@@ -11,7 +11,7 @@
  "tilewidth": 32,
  "tileheight": 32,
  "nextlayerid": 5,
- "nextobjectid": 45,
+ "nextobjectid": 75,
  "tilesets": [
   {
    "firstgid": 1,
@@ -9671,6 +9671,24 @@
     {
      "id": 1,
      "name": "",
+     "type": "door",
+     "x": 192,
+     "y": 416,
+     "width": 64,
+     "height": 32,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "use"
+      }
+     ]
+    },
+    {
+     "id": 2,
+     "name": "",
      "type": "light",
      "x": 224.0,
      "y": 256.0,
@@ -9698,7 +9716,25 @@
      ]
     },
     {
-     "id": 2,
+     "id": 3,
+     "name": "",
+     "type": "door",
+     "x": 544,
+     "y": 416,
+     "width": 64,
+     "height": 32,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "use"
+      }
+     ]
+    },
+    {
+     "id": 4,
      "name": "",
      "type": "light",
      "x": 608.0,
@@ -9727,7 +9763,25 @@
      ]
     },
     {
-     "id": 3,
+     "id": 5,
+     "name": "",
+     "type": "door",
+     "x": 640,
+     "y": 224,
+     "width": 64,
+     "height": 32,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "swing"
+      }
+     ]
+    },
+    {
+     "id": 6,
      "name": "",
      "type": "zombies",
      "x": 480,
@@ -9745,7 +9799,36 @@
      ]
     },
     {
-     "id": 4,
+     "id": 7,
+     "name": "",
+     "type": "door",
+     "x": 992,
+     "y": 416,
+     "width": 64,
+     "height": 32,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "use"
+      }
+     ]
+    },
+    {
+     "id": 8,
+     "name": "",
+     "type": "window",
+     "x": 864,
+     "y": 416,
+     "width": 64,
+     "height": 32,
+     "rotation": 0,
+     "visible": true
+    },
+    {
+     "id": 9,
      "name": "",
      "type": "light",
      "x": 1024.0,
@@ -9774,7 +9857,25 @@
      ]
     },
     {
-     "id": 5,
+     "id": 10,
+     "name": "",
+     "type": "door",
+     "x": 1088,
+     "y": 224,
+     "width": 64,
+     "height": 32,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "swing"
+      }
+     ]
+    },
+    {
+     "id": 11,
      "name": "",
      "type": "zombies",
      "x": 864,
@@ -9792,7 +9893,25 @@
      ]
     },
     {
-     "id": 6,
+     "id": 12,
+     "name": "",
+     "type": "door",
+     "x": 1408,
+     "y": 416,
+     "width": 64,
+     "height": 32,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "use"
+      }
+     ]
+    },
+    {
+     "id": 13,
      "name": "",
      "type": "light",
      "x": 1440.0,
@@ -9821,7 +9940,25 @@
      ]
     },
     {
-     "id": 7,
+     "id": 14,
+     "name": "",
+     "type": "door",
+     "x": 1312,
+     "y": 224,
+     "width": 64,
+     "height": 32,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "swing"
+      }
+     ]
+    },
+    {
+     "id": 15,
      "name": "",
      "type": "zombies",
      "x": 1312,
@@ -9839,7 +9976,36 @@
      ]
     },
     {
-     "id": 8,
+     "id": 16,
+     "name": "",
+     "type": "door",
+     "x": 1824,
+     "y": 416,
+     "width": 64,
+     "height": 32,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "use"
+      }
+     ]
+    },
+    {
+     "id": 17,
+     "name": "",
+     "type": "window",
+     "x": 1696,
+     "y": 416,
+     "width": 64,
+     "height": 32,
+     "rotation": 0,
+     "visible": true
+    },
+    {
+     "id": 18,
      "name": "",
      "type": "light",
      "x": 1856.0,
@@ -9868,7 +10034,25 @@
      ]
     },
     {
-     "id": 9,
+     "id": 19,
+     "name": "",
+     "type": "door",
+     "x": 1920,
+     "y": 224,
+     "width": 64,
+     "height": 32,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "swing"
+      }
+     ]
+    },
+    {
+     "id": 20,
      "name": "",
      "type": "zombies",
      "x": 1696,
@@ -9886,7 +10070,36 @@
      ]
     },
     {
-     "id": 10,
+     "id": 21,
+     "name": "",
+     "type": "door",
+     "x": 2240,
+     "y": 416,
+     "width": 64,
+     "height": 32,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "use"
+      }
+     ]
+    },
+    {
+     "id": 22,
+     "name": "",
+     "type": "window",
+     "x": 2368,
+     "y": 416,
+     "width": 64,
+     "height": 32,
+     "rotation": 0,
+     "visible": true
+    },
+    {
+     "id": 23,
      "name": "",
      "type": "light",
      "x": 2304.0,
@@ -9915,7 +10128,25 @@
      ]
     },
     {
-     "id": 11,
+     "id": 24,
+     "name": "",
+     "type": "door",
+     "x": 2144,
+     "y": 224,
+     "width": 64,
+     "height": 32,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "swing"
+      }
+     ]
+    },
+    {
+     "id": 25,
      "name": "",
      "type": "zombies",
      "x": 2144,
@@ -9933,7 +10164,36 @@
      ]
     },
     {
-     "id": 12,
+     "id": 26,
+     "name": "",
+     "type": "door",
+     "x": 224,
+     "y": 864,
+     "width": 64,
+     "height": 32,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "use"
+      }
+     ]
+    },
+    {
+     "id": 27,
+     "name": "",
+     "type": "window",
+     "x": 96,
+     "y": 864,
+     "width": 64,
+     "height": 32,
+     "rotation": 0,
+     "visible": true
+    },
+    {
+     "id": 28,
      "name": "",
      "type": "light",
      "x": 256.0,
@@ -9962,7 +10222,7 @@
      ]
     },
     {
-     "id": 13,
+     "id": 29,
      "name": "",
      "type": "zombies",
      "x": 96,
@@ -9980,7 +10240,36 @@
      ]
     },
     {
-     "id": 14,
+     "id": 30,
+     "name": "",
+     "type": "door",
+     "x": 640,
+     "y": 864,
+     "width": 64,
+     "height": 32,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "use"
+      }
+     ]
+    },
+    {
+     "id": 31,
+     "name": "",
+     "type": "window",
+     "x": 768,
+     "y": 864,
+     "width": 64,
+     "height": 32,
+     "rotation": 0,
+     "visible": true
+    },
+    {
+     "id": 32,
      "name": "",
      "type": "light",
      "x": 704.0,
@@ -10009,7 +10298,25 @@
      ]
     },
     {
-     "id": 15,
+     "id": 33,
+     "name": "",
+     "type": "door",
+     "x": 736,
+     "y": 1056,
+     "width": 64,
+     "height": 32,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "swing"
+      }
+     ]
+    },
+    {
+     "id": 34,
      "name": "",
      "type": "zombies",
      "x": 544,
@@ -10027,7 +10334,25 @@
      ]
     },
     {
-     "id": 16,
+     "id": 35,
+     "name": "",
+     "type": "door",
+     "x": 1056,
+     "y": 864,
+     "width": 64,
+     "height": 32,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "use"
+      }
+     ]
+    },
+    {
+     "id": 36,
      "name": "",
      "type": "light",
      "x": 1120.0,
@@ -10056,7 +10381,25 @@
      ]
     },
     {
-     "id": 17,
+     "id": 37,
+     "name": "",
+     "type": "door",
+     "x": 1088,
+     "y": 1056,
+     "width": 64,
+     "height": 32,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "swing"
+      }
+     ]
+    },
+    {
+     "id": 38,
      "name": "",
      "type": "zombies",
      "x": 992,
@@ -10074,7 +10417,36 @@
      ]
     },
     {
-     "id": 18,
+     "id": 39,
+     "name": "",
+     "type": "door",
+     "x": 1504,
+     "y": 864,
+     "width": 64,
+     "height": 32,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "use"
+      }
+     ]
+    },
+    {
+     "id": 40,
+     "name": "",
+     "type": "window",
+     "x": 1376,
+     "y": 864,
+     "width": 64,
+     "height": 32,
+     "rotation": 0,
+     "visible": true
+    },
+    {
+     "id": 41,
      "name": "",
      "type": "light",
      "x": 1536.0,
@@ -10103,7 +10475,25 @@
      ]
     },
     {
-     "id": 19,
+     "id": 42,
+     "name": "",
+     "type": "door",
+     "x": 1376,
+     "y": 1056,
+     "width": 64,
+     "height": 32,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "swing"
+      }
+     ]
+    },
+    {
+     "id": 43,
      "name": "",
      "type": "zombies",
      "x": 1376,
@@ -10121,7 +10511,25 @@
      ]
     },
     {
-     "id": 20,
+     "id": 44,
+     "name": "",
+     "type": "door",
+     "x": 1920,
+     "y": 864,
+     "width": 64,
+     "height": 32,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "use"
+      }
+     ]
+    },
+    {
+     "id": 45,
      "name": "",
      "type": "light",
      "x": 1952.0,
@@ -10150,7 +10558,25 @@
      ]
     },
     {
-     "id": 21,
+     "id": 46,
+     "name": "",
+     "type": "door",
+     "x": 1888,
+     "y": 1056,
+     "width": 64,
+     "height": 32,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "swing"
+      }
+     ]
+    },
+    {
+     "id": 47,
      "name": "",
      "type": "zombies",
      "x": 1824,
@@ -10168,7 +10594,25 @@
      ]
     },
     {
-     "id": 22,
+     "id": 48,
+     "name": "",
+     "type": "door",
+     "x": 2304,
+     "y": 864,
+     "width": 64,
+     "height": 32,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "use"
+      }
+     ]
+    },
+    {
+     "id": 49,
      "name": "",
      "type": "light",
      "x": 2336.0,
@@ -10197,7 +10641,25 @@
      ]
     },
     {
-     "id": 23,
+     "id": 50,
+     "name": "",
+     "type": "door",
+     "x": 2336,
+     "y": 1056,
+     "width": 64,
+     "height": 32,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "swing"
+      }
+     ]
+    },
+    {
+     "id": 51,
      "name": "",
      "type": "zombies",
      "x": 2208,
@@ -10215,7 +10677,43 @@
      ]
     },
     {
-     "id": 24,
+     "id": 52,
+     "name": "",
+     "type": "door",
+     "x": 288,
+     "y": 192,
+     "width": 64,
+     "height": 32,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "swing"
+      }
+     ]
+    },
+    {
+     "id": 53,
+     "name": "",
+     "type": "door",
+     "x": 224,
+     "y": 192,
+     "width": 32,
+     "height": 64,
+     "rotation": 0,
+     "visible": true,
+     "properties": [
+      {
+       "name": "kind",
+       "type": "string",
+       "value": "swing"
+      }
+     ]
+    },
+    {
+     "id": 54,
      "name": "",
      "type": "player1",
      "x": 208.0,
@@ -10227,7 +10725,7 @@
      "point": true
     },
     {
-     "id": 25,
+     "id": 55,
      "name": "",
      "type": "player2",
      "x": 272.0,
@@ -10239,7 +10737,7 @@
      "point": true
     },
     {
-     "id": 26,
+     "id": 56,
      "name": "",
      "type": "light",
      "x": 208.0,
@@ -10273,7 +10771,7 @@
      ]
     },
     {
-     "id": 27,
+     "id": 57,
      "name": "",
      "type": "light",
      "x": 400.0,
@@ -10302,7 +10800,7 @@
      ]
     },
     {
-     "id": 28,
+     "id": 58,
      "name": "",
      "type": "light",
      "x": 592.0,
@@ -10336,7 +10834,7 @@
      ]
     },
     {
-     "id": 29,
+     "id": 59,
      "name": "",
      "type": "light",
      "x": 784.0,
@@ -10365,7 +10863,7 @@
      ]
     },
     {
-     "id": 30,
+     "id": 60,
      "name": "",
      "type": "light",
      "x": 976.0,
@@ -10399,7 +10897,7 @@
      ]
     },
     {
-     "id": 31,
+     "id": 61,
      "name": "",
      "type": "light",
      "x": 1168.0,
@@ -10428,7 +10926,7 @@
      ]
     },
     {
-     "id": 32,
+     "id": 62,
      "name": "",
      "type": "light",
      "x": 1360.0,
@@ -10462,7 +10960,7 @@
      ]
     },
     {
-     "id": 33,
+     "id": 63,
      "name": "",
      "type": "light",
      "x": 1552.0,
@@ -10491,7 +10989,7 @@
      ]
     },
     {
-     "id": 34,
+     "id": 64,
      "name": "",
      "type": "light",
      "x": 1744.0,
@@ -10525,7 +11023,7 @@
      ]
     },
     {
-     "id": 35,
+     "id": 65,
      "name": "",
      "type": "light",
      "x": 1936.0,
@@ -10554,7 +11052,7 @@
      ]
     },
     {
-     "id": 36,
+     "id": 66,
      "name": "",
      "type": "light",
      "x": 2128.0,
@@ -10588,7 +11086,7 @@
      ]
     },
     {
-     "id": 37,
+     "id": 67,
      "name": "",
      "type": "light",
      "x": 2320.0,
@@ -10617,7 +11115,7 @@
      ]
     },
     {
-     "id": 38,
+     "id": 68,
      "name": "",
      "type": "light",
      "x": 2512.0,
@@ -10651,7 +11149,7 @@
      ]
     },
     {
-     "id": 39,
+     "id": 69,
      "name": "",
      "type": "light",
      "x": 2704.0,
@@ -10680,7 +11178,7 @@
      ]
     },
     {
-     "id": 40,
+     "id": 70,
      "name": "",
      "type": "zombies",
      "x": 448,
@@ -10698,7 +11196,7 @@
      ]
     },
     {
-     "id": 41,
+     "id": 71,
      "name": "",
      "type": "zombies",
      "x": 960,
@@ -10716,7 +11214,7 @@
      ]
     },
     {
-     "id": 42,
+     "id": 72,
      "name": "",
      "type": "zombies",
      "x": 1536,
@@ -10734,7 +11232,7 @@
      ]
     },
     {
-     "id": 43,
+     "id": 73,
      "name": "",
      "type": "zombies",
      "x": 2112,
@@ -10752,7 +11250,7 @@
      ]
     },
     {
-     "id": 44,
+     "id": 74,
      "name": "",
      "type": "exit",
      "x": 2432,

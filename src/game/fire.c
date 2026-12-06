@@ -6,8 +6,9 @@ enum { FK_CRATE, FK_FUEL };
 static Fire fires[MAXFIRE]; static int nFiresActive;
 typedef struct { int tx,ty; float t; bool on; } Fuse; static Fuse fuses[32];
 static void doorTick(void); static void doorsReset(void); static bool tryVault(Player *P); static void lampGlass(Vector2 p); static void breakGlassAt(int tx,int ty,Vector2 at); static void doorsBlast(Vector2 p,float r);
+static void aoMark(int tx,int ty);
 static void rebuildAround(int tx,int ty){
-    aoDirty=true;
+    aoMark(tx,ty);
     buildSegments(); static Vector2 tmp[6000]; Vector2 c=tc(tx,ty);
     for(int i=0;i<nStatic;i++){ Light *L=&lights[i]; if(fabsf(L->p.x-c.x)>L->r+24||fabsf(L->p.y-c.y)>L->r+24) continue;
         int n=visPoly(L->p,L->r,4,tmp,6000); free(L->poly); L->poly=(Vector2*)malloc(sizeof(Vector2)*n); memcpy(L->poly,tmp,sizeof(Vector2)*n); L->npoly=n; }
@@ -118,7 +119,7 @@ static void fire(Player *P){
 static void resetActors(void){
     rs=0x9E3779B9u; simT=0; frameNo=0;
     memset(fires,0,sizeof fires); memset(fuses,0,sizeof fuses); memset(fx,0,sizeof fx); memset(xhits,0,sizeof xhits); memset(deco,0,sizeof deco); shake=0;
-    if(mapDirty){ memcpy(tmap,tmap0,sizeof tmap); buildSegments(); static Vector2 tmp[6000];
+    if(mapDirty){ memcpy(tmap,tmap0,sizeof tmap); buildSegments(); aoDirty=true; static Vector2 tmp[6000];
         for(int i=0;i<nStatic;i++){ Light *L=&lights[i]; int n=visPoly(L->p,L->r,4,tmp,6000); free(L->poly); L->poly=(Vector2*)malloc(sizeof(Vector2)*n); memcpy(L->poly,tmp,sizeof(Vector2)*n); L->npoly=n; }
         mapDirty=false; }
     memset(parts,0,sizeof parts); memset(tracers,0,sizeof tracers); for(int i=0;i<MAXFL;i++) flashes[i].life=0; nstamps=0;

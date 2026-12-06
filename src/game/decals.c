@@ -31,7 +31,7 @@ static void stampAll(void){
 static void splat(Vector2 p,float sz){ addStamp(ST_SPLAT,p,frange(0,360),sz*2.2f,rnd()&3,WHITE); }
 
 static bool lightVisible(Light *L);
-static bool benchOn=false, benchFire=false; static bool replayMode=false;   /* bench or stress: fixed route, one step per frame */
+static bool benchOn=false, benchFire=false, benchNoOutline=false; static bool replayMode=false;   /* bench or stress: fixed route, one step per frame */
 // Visual-only randomness (camera shake) has its own generator, so drawing more or fewer frames can never change the game.
 static unsigned int vrs=0x1234567u;
 static float vfr(float a,float b){ vrs^=vrs<<13; vrs^=vrs>>17; vrs^=vrs<<5; return a+(b-a)*((vrs&0xFFFFFF)/16777216.0f); }
